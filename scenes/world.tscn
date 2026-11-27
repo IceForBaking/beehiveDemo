@@ -10,12 +10,12 @@
 [ext_resource type="Script" uid="uid://cmpdkwgwkgo2a" path="res://scenes/beehive_container.gd" id="5_4mrxx"]
 [ext_resource type="PackedScene" uid="uid://c6meun4u2slnm" path="res://scenes/shop_beehive.tscn" id="6_qfnet"]
 [ext_resource type="Texture2D" uid="uid://nh1wrsdrmemr" path="res://assets/Coin.png" id="8_7r4gi"]
+[ext_resource type="Script" uid="uid://ci64vdcogynht" path="res://scenes/glass_panel.gd" id="8_7t5mc"]
 [ext_resource type="Texture2D" uid="uid://1pboqukeka4e" path="res://assets/beekeepin-set-transparent.png" id="10_jhx03"]
 [ext_resource type="Texture2D" uid="uid://c6messjshhgb6" path="res://assets/beeicon3.png" id="10_o8fc1"]
 [ext_resource type="Script" uid="uid://b54m5lxgscwub" path="res://scenes/beehive_shop.gd" id="10_q5onr"]
-[ext_resource type="Texture2D" uid="uid://dxwrmm50c1413" path="res://assets/Bee.png" id="14_dss4m"]
+[ext_resource type="Script" uid="uid://b7c247f7wbivh" path="res://scenes/galss_button.gd" id="13_dss4m"]
 [ext_resource type="AudioStream" uid="uid://dhdqevs8jjabn" path="res://sounds/Spring Break.wav" id="14_o8fc1"]
-[ext_resource type="Texture2D" uid="uid://8e7jj81knjnl" path="res://assets/Bee3.png" id="15_7t5mc"]
 [ext_resource type="Script" uid="uid://b7xa0xdyk43f4" path="res://scenes/dev_coins_button.gd" id="15_dss4m"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_k0juu"]
@@ -42,59 +42,241 @@ shader_parameter/seed = 8.155
 
 [sub_resource type="SphereMesh" id="SphereMesh_w7kh3"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7t5mc"]
+content_margin_left = 9.0
+content_margin_top = 3.0
+content_margin_right = 9.0
+content_margin_bottom = 3.0
+bg_color = Color(0.46666667, 0.47058824, 0.4, 0.62)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95686275, 0.89411765, 0.7607843, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0.18, 0.15, 0.1, 0.2)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_oo54l"]
+content_margin_left = 9.0
+content_margin_top = 3.0
+content_margin_right = 9.0
+content_margin_bottom = 3.0
+bg_color = Color(0.46666667, 0.47058824, 0.4, 0.62)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95686275, 0.89411765, 0.7607843, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0.18, 0.15, 0.1, 0.2)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
+
 [sub_resource type="AtlasTexture" id="AtlasTexture_w7kh3"]
 atlas = ExtResource("8_7r4gi")
 region = Rect2(97, 2, 14, 14)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ts3gi"]
+content_margin_left = 9.0
+content_margin_top = 3.0
+content_margin_right = 9.0
+content_margin_bottom = 3.0
+bg_color = Color(0.46666667, 0.47058824, 0.4, 0.62)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95686275, 0.89411765, 0.7607843, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0.18, 0.15, 0.1, 0.2)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0nbtd"]
+content_margin_left = 9.0
+content_margin_top = 3.0
+content_margin_right = 9.0
+content_margin_bottom = 3.0
+bg_color = Color(0.46666667, 0.47058824, 0.4, 0.62)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95686275, 0.89411765, 0.7607843, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0.18, 0.15, 0.1, 0.2)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_o8fc1"]
 atlas = ExtResource("10_jhx03")
 region = Rect2(218.73029, 104.21019, 147.77927, 111.1449)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_w7kh3"]
-bg_color = Color(0.8698677, 0.22287267, 0.017581971, 0.7294118)
-corner_radius_top_left = 7
-corner_radius_top_right = 7
-corner_radius_bottom_right = 7
-corner_radius_bottom_left = 7
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lakw3"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(0.92156863, 0.63529414, 0.23137255, 0.28)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.65)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.18)
+shadow_size = 8
+shadow_offset = Vector2(0, 4)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_e3hyu"]
-bg_color = Color(0.87058824, 0.22352941, 0.015686275, 0.7294118)
-corner_radius_top_left = 7
-corner_radius_top_right = 7
-corner_radius_bottom_right = 7
-corner_radius_bottom_left = 7
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pm21f"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(0.7882353, 0.50980395, 0.15294118, 0.35)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.55)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.18)
+shadow_size = 2
+shadow_offset = Vector2(0, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7r4gi"]
-bg_color = Color(0.99656504, 0.39562154, 0.2874455, 0.7294118)
-corner_radius_top_left = 7
-corner_radius_top_right = 7
-corner_radius_bottom_right = 7
-corner_radius_bottom_left = 7
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_2lf6f"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(1, 0.75686276, 0.36078432, 0.32)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.75)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.18)
+shadow_size = 10
+shadow_offset = Vector2(0, 5)
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_7r4gi"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7iits"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(0.57254905, 0.57254905, 0.57254905, 0.25)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.45)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.18)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_o8fc1"]
-bg_color = Color(0.570403, 0.881436, 0, 0.729412)
-corner_radius_top_left = 7
-corner_radius_top_right = 7
-corner_radius_bottom_right = 7
-corner_radius_bottom_left = 7
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_oo54l"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jhx03"]
-bg_color = Color(0.307323, 0.489595, 0, 0.729412)
-corner_radius_top_left = 7
-corner_radius_top_right = 7
-corner_radius_bottom_right = 7
-corner_radius_bottom_left = 7
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kpybi"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(0.6431373, 0.8509804, 0.29411766, 0.28)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.65)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.18)
+shadow_size = 8
+shadow_offset = Vector2(0, 4)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_q5onr"]
-bg_color = Color(0.428677, 0.671997, 1.92523e-07, 0.729412)
-corner_radius_top_left = 7
-corner_radius_top_right = 7
-corner_radius_bottom_right = 7
-corner_radius_bottom_left = 7
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ctatt"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(0.47843137, 0.79607844, 0.22745098, 0.35)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.55)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.18)
+shadow_size = 2
+shadow_offset = Vector2(0, 1)
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_w7kh3"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xgqkh"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(0.74509805, 0.9372549, 0.41568628, 0.32)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.75)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.18)
+shadow_size = 10
+shadow_offset = Vector2(0, 5)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_munwf"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(0.57254905, 0.57254905, 0.57254905, 0.25)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.45)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.18)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ts3gi"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_xo05s"]
 atlas = ExtResource("10_jhx03")
@@ -193,69 +375,101 @@ size_flags_horizontal = 4
 size_flags_vertical = 0
 theme_override_constants/separation = 20
 
-[node name="HoneyTexture" type="TextureRect" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=794368411]
+[node name="HoneyContainer" type="PanelContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=1720834108]
+custom_minimum_size = Vector2(100, 50)
 layout_mode = 2
-size_flags_horizontal = 6
+theme_override_styles/panel = SubResource("StyleBoxFlat_7t5mc")
+script = ExtResource("8_7t5mc")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer/HoneyContainer" unique_id=81632145]
+layout_mode = 2
+
+[node name="HoneyTexture" type="TextureRect" parent="HUD/BeehiveUI/DataInt/HBoxContainer/HoneyContainer/HBoxContainer" unique_id=794368411]
+layout_mode = 2
+size_flags_horizontal = 2
 size_flags_vertical = 4
 texture = ExtResource("4_k0juu")
 
-[node name="HoneyCounterLabel" type="Label" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=547062178]
+[node name="HoneyCounterLabel" type="Label" parent="HUD/BeehiveUI/DataInt/HBoxContainer/HoneyContainer/HBoxContainer" unique_id=547062178]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
 layout_mode = 2
+size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 28
 text = "0"
 
-[node name="CoinTexture" type="TextureRect" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=667586248]
-custom_minimum_size = Vector2(35, 35)
+[node name="Coin\'sContainer" type="PanelContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=1489776925]
+custom_minimum_size = Vector2(100, 50)
 layout_mode = 2
-size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_oo54l")
+script = ExtResource("8_7t5mc")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer/Coin\'sContainer" unique_id=1681115851]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="CoinTexture" type="TextureRect" parent="HUD/BeehiveUI/DataInt/HBoxContainer/Coin\'sContainer/HBoxContainer" unique_id=667586248]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_horizontal = 0
 size_flags_vertical = 4
 texture = SubResource("AtlasTexture_w7kh3")
 
-[node name="CoinsCounterLabel" type="Label" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=852072715]
+[node name="CoinsCounterLabel" type="Label" parent="HUD/BeehiveUI/DataInt/HBoxContainer/Coin\'sContainer/HBoxContainer" unique_id=852072715]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 28
 text = "0"
 
-[node name="BeeTexture" type="TextureRect" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=211093340]
-custom_minimum_size = Vector2(54.3, 36.39)
+[node name="Bee\'sContainer" type="PanelContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=464260007]
+custom_minimum_size = Vector2(100, 50)
 layout_mode = 2
-size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_ts3gi")
+script = ExtResource("8_7t5mc")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer/Bee\'sContainer" unique_id=1694061276]
+layout_mode = 2
+
+[node name="BeeTexture" type="TextureRect" parent="HUD/BeehiveUI/DataInt/HBoxContainer/Bee\'sContainer/HBoxContainer" unique_id=211093340]
+custom_minimum_size = Vector2(38.37, 26)
+layout_mode = 2
+size_flags_horizontal = 0
 size_flags_vertical = 4
 texture = ExtResource("10_o8fc1")
 expand_mode = 1
 
-[node name="BeeCounterLabel" type="Label" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=213619056]
+[node name="BeeCounterLabel" type="Label" parent="HUD/BeehiveUI/DataInt/HBoxContainer/Bee\'sContainer/HBoxContainer" unique_id=213619056]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 28
 text = "0"
 
-[node name="BeehiveTexture" type="TextureRect" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=710610929]
-custom_minimum_size = Vector2(50, 40)
+[node name="Bee\'sContainer2" type="PanelContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=1009426368]
+custom_minimum_size = Vector2(100, 50)
 layout_mode = 2
-size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_0nbtd")
+script = ExtResource("8_7t5mc")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer/Bee\'sContainer2" unique_id=1455874593]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="BeehiveTexture" type="TextureRect" parent="HUD/BeehiveUI/DataInt/HBoxContainer/Bee\'sContainer2/HBoxContainer" unique_id=710610929]
+custom_minimum_size = Vector2(35, 30)
+layout_mode = 2
+size_flags_horizontal = 0
 size_flags_vertical = 4
 texture = SubResource("AtlasTexture_o8fc1")
 expand_mode = 1
 
-[node name="BeehiveCounterLabel" type="Label" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=311506868]
+[node name="BeehiveCounterLabel" type="Label" parent="HUD/BeehiveUI/DataInt/HBoxContainer/Bee\'sContainer2/HBoxContainer" unique_id=311506868]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 8
 theme_override_font_sizes/font_size = 28
 text = "0"
-
-[node name="HBoxContainer2" type="HBoxContainer" parent="HUD/BeehiveUI/DataInt" unique_id=806817723]
-visible = false
-layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 0
-theme_override_constants/separation = 20
-
-[node name="Panel" type="PanelContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer2" unique_id=489328468]
-custom_minimum_size = Vector2(400, 80)
-layout_mode = 2
 
 [node name="BeehiveShop" type="GridContainer" parent="HUD/BeehiveUI" unique_id=1158650538]
 unique_name_in_owner = true
@@ -268,26 +482,39 @@ script = ExtResource("10_q5onr")
 
 [node name="BuyBeeButton" type="Button" parent="HUD/BeehiveUI/BeehiveShop" unique_id=573413531]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 0)
+custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_w7kh3")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_e3hyu")
-theme_override_styles/hover = SubResource("StyleBoxFlat_7r4gi")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_7r4gi")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_disabled_color = Color(1, 1, 1, 0.55)
+theme_override_font_sizes/font_size = 23
+theme_override_styles/normal = SubResource("StyleBoxFlat_lakw3")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_pm21f")
+theme_override_styles/hover = SubResource("StyleBoxFlat_2lf6f")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_7iits")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_oo54l")
 text = "Buy Bee"
+script = ExtResource("13_dss4m")
 
 [node name="BeehiveBuyingButton" parent="HUD/BeehiveUI/BeehiveShop" unique_id=277775382 instance=ExtResource("6_qfnet")]
 unique_name_in_owner = true
 layout_mode = 2
 
 [node name="SellHoneyButton" type="Button" parent="HUD/BeehiveUI/BeehiveShop" unique_id=1995635748]
-custom_minimum_size = Vector2(100, 0)
+custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_o8fc1")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_jhx03")
-theme_override_styles/hover = SubResource("StyleBoxFlat_q5onr")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_w7kh3")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_disabled_color = Color(1, 1, 1, 0.55)
+theme_override_font_sizes/font_size = 23
+theme_override_styles/normal = SubResource("StyleBoxFlat_kpybi")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_ctatt")
+theme_override_styles/hover = SubResource("StyleBoxFlat_xgqkh")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_munwf")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_ts3gi")
 text = "Sell Honey"
+script = ExtResource("13_dss4m")
+base_color = Color(0.6431373, 0.8509804, 0.29411766, 1)
+hover_color = Color(0.74509805, 0.9372549, 0.41568628, 1)
+pressed_color = Color(0.47843137, 0.79607844, 0.22745098, 1)
 
 [node name="HoneyShop" type="HBoxContainer" parent="HUD" unique_id=1887843471]
 anchors_preset = 6
@@ -325,11 +552,20 @@ grow_vertical = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
 
-[node name="HBoxContainer" type="HBoxContainer" parent="HUD/HoneyShop/ColorRect/VBoxContainer" unique_id=1122914342]
+[node name="FoldableContainer" type="FoldableContainer" parent="HUD/HoneyShop/ColorRect/VBoxContainer" unique_id=1465049110]
+layout_mode = 2
+folded = true
+title = "Bee's"
+title_alignment = 1
+
+[node name="VBoxContainer" type="VBoxContainer" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer" unique_id=1309508805]
 visible = false
 layout_mode = 2
 
-[node name="BeeTexture" type="TextureRect" parent="HUD/HoneyShop/ColorRect/VBoxContainer/HBoxContainer" unique_id=1067600265]
+[node name="HBoxContainer" type="HBoxContainer" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer" unique_id=1122914342]
+layout_mode = 2
+
+[node name="BeeTexture" type="TextureRect" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer/HBoxContainer" unique_id=1067600265]
 custom_minimum_size = Vector2(54.3, 20)
 layout_mode = 2
 size_flags_horizontal = 4
@@ -338,33 +574,57 @@ texture = SubResource("AtlasTexture_xo05s")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="BeeCounterLabel" type="Label" parent="HUD/HoneyShop/ColorRect/VBoxContainer/HBoxContainer" unique_id=265876122]
+[node name="BeeCounterLabel" type="Label" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer/HBoxContainer" unique_id=265876122]
 custom_minimum_size = Vector2(54.3, 36.39)
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "0"
 vertical_alignment = 1
 
-[node name="FoldableContainer" type="FoldableContainer" parent="HUD/HoneyShop/ColorRect/VBoxContainer" unique_id=1465049110]
+[node name="HBoxContainer2" type="HBoxContainer" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer" unique_id=1804526025]
 layout_mode = 2
-folded = true
-title = "Bee's"
-title_alignment = 1
 
-[node name="MenuButton" type="MenuButton" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer" unique_id=406894610]
-visible = false
+[node name="BeeTexture" type="TextureRect" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer/HBoxContainer2" unique_id=819823851]
+custom_minimum_size = Vector2(54.3, 20)
 layout_mode = 2
-text = "Bee's"
-flat = false
-item_count = 2
-popup/item_0/text = "0"
-popup/item_0/icon = ExtResource("15_7t5mc")
-popup/item_0/id = 1
-popup/item_1/text = "0"
-popup/item_1/icon = ExtResource("14_dss4m")
-popup/item_1/id = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+texture = SubResource("AtlasTexture_xo05s")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BeeCounterLabel" type="Label" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer/HBoxContainer2" unique_id=584341273]
+custom_minimum_size = Vector2(54.3, 36.39)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "0"
+vertical_alignment = 1
+
+[node name="HBoxContainer3" type="HBoxContainer" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer" unique_id=571025470]
+layout_mode = 2
+
+[node name="BeeTexture" type="TextureRect" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer/HBoxContainer3" unique_id=1939690751]
+custom_minimum_size = Vector2(54.3, 20)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+texture = SubResource("AtlasTexture_xo05s")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BeeCounterLabel" type="Label" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer/HBoxContainer3" unique_id=1705113525]
+custom_minimum_size = Vector2(54.3, 36.39)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "0"
+vertical_alignment = 1
+
+[node name="Button" type="Button" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer" unique_id=447623652]
+layout_mode = 2
+text = "Merge all"
 
 [node name="DevCont" type="HBoxContainer" parent="HUD" unique_id=1579806017]
+visible = false
 offset_right = 40.0
 offset_bottom = 40.0
 
