@@ -13,9 +13,8 @@ extends CanvasLayer
 ]
 
 @onready var beehive_shop: GridContainer = %BeehiveShop
-
-var hive_info_label: Label
-var upgrade_hive_button: Button
+@onready var hive_info_label: Label = %HiveInfoLabel
+@onready var upgrade_hive_button: Button = %UpgradeHiveButton
 
 func _ready() -> void:
 	EventBus.honey_changed.connect(honey_update)
@@ -25,28 +24,8 @@ func _ready() -> void:
 	EventBus.hive_selected.connect(hive_selected_update)
 	EventBus.hive_cells_changed.connect(hive_cells_update)
 	
-	create_hive_ui()
 	bee_update(Globals.current_bee)
 	hive_selected_update(Globals.selected_hive)
-
-func create_hive_ui() -> void:
-	var hive_info_box := HBoxContainer.new()
-	hive_info_box.name = "HiveInfo"
-	hive_info_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	
-	hive_info_label = Label.new()
-	hive_info_label.name = "HiveInfoLabel"
-	hive_info_label.add_theme_font_size_override("font_size", 20)
-	hive_info_label.text = "L0  0/0"
-	hive_info_box.add_child(hive_info_label)
-	
-	upgrade_hive_button = Button.new()
-	upgrade_hive_button.name = "UpgradeHiveButton"
-	upgrade_hive_button.text = "Upgrade Hive"
-	upgrade_hive_button.pressed.connect(_on_upgrade_hive_pressed)
-	hive_info_box.add_child(upgrade_hive_button)
-	
-	$BeehiveUI/DataInt.add_child(hive_info_box)
 
 func _on_upgrade_hive_pressed() -> void:
 	Globals.upgrade_hive(Globals.selected_hive)
@@ -64,6 +43,17 @@ func hive_cells_update(used_cells: int, capacity: int) -> void:
 		hive_level = hive.level
 	hive_info_label.text = "L%d  %d/%d" % [hive_level, used_cells, capacity]
 	upgrade_hive_button.disabled = hive == null or hive.level >= Globals.HIVE_CAPACITY.size()
+	update_selected_hive_counts()
+
+func update_selected_hive_counts() -> void:
+	var counts := {1: 0, 2: 0, 3: 0}
+	var hive = Globals.selected_hive
+	if hive != null:
+		for bee in hive.bees:
+			if counts.has(bee.level):
+				counts[bee.level] += 1
+	for i in bee_level_labels.size():
+		bee_level_labels[i].text = str(counts.get(i + 1, 0))
 
 func _input(event: InputEvent) -> void:
 	
@@ -101,8 +91,7 @@ func coins_update(coins: int):
 
 func bee_update(bee: int):
 	bee_counter_label.text = str(bee)
-	for i in bee_level_labels.size():
-		bee_level_labels[i].text = str(Globals.bee_counts.get(i + 1, 0))
+	update_selected_hive_counts()
 
 func beehive_update(beehive: int):
 	beehive_counter_label.text = str(beehive)

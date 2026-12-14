@@ -562,6 +562,13 @@ title_alignment = 1
 visible = false
 layout_mode = 2
 
+[node name="HiveInfoLabel" type="Label" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "L0  0/0"
+horizontal_alignment = 1
+
 [node name="HBoxContainer" type="HBoxContainer" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer" unique_id=1122914342]
 layout_mode = 2
 
@@ -619,6 +626,21 @@ theme_override_font_sizes/font_size = 20
 text = "0"
 vertical_alignment = 1
 
+[node name="UpgradeHiveButton" type="Button" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_disabled_color = Color(1, 1, 1, 0.55)
+theme_override_font_sizes/font_size = 23
+theme_override_styles/normal = SubResource("StyleBoxFlat_7iits")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_oo54l")
+theme_override_styles/hover = SubResource("StyleBoxFlat_kpybi")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_ctatt")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_xgqkh")
+text = "Upgrade Hive"
+script = ExtResource("13_dss4m")
+
 [node name="Button" type="Button" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer" unique_id=447623652]
 layout_mode = 2
 text = "Merge all"
@@ -646,4 +668,5 @@ autoplay = true
 [connection signal="beehive_spawn" from="HUD/BeehiveUI/BeehiveShop/BeehiveBuyingButton" to="HUD/BeehiveUI/BeehiveContainer" method="_on_shop_beehive_beehive_spawn"]
 [connection signal="check_max_beehives" from="HUD/BeehiveUI/BeehiveShop/BeehiveBuyingButton" to="HUD/BeehiveUI/BeehiveShop" method="_on_beehive_buying_button_check_max_beehives"]
 [connection signal="pressed" from="HUD/BeehiveUI/BeehiveShop/SellHoneyButton" to="HUD/BeehiveUI/BeehiveShop" method="_on_sell_honey_button_pressed"]
+[connection signal="pressed" from="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer/UpgradeHiveButton" to="HUD" method="_on_upgrade_hive_pressed"]
 [connection signal="pressed" from="HUD/DevCont/Button" to="HUD/DevCont/Button" method="_on_pressed"]
