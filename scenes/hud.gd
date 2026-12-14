@@ -42,8 +42,16 @@ func hive_cells_update(used_cells: int, capacity: int) -> void:
 	if hive != null:
 		hive_level = hive.level
 	hive_info_label.text = "L%d  %d/%d" % [hive_level, used_cells, capacity]
-	upgrade_hive_button.disabled = hive == null or hive.level >= Globals.HIVE_CAPACITY.size()
+	update_upgrade_button()
 	update_selected_hive_counts()
+
+func update_upgrade_button() -> void:
+	var hive = Globals.selected_hive
+	if hive == null or hive.level >= Globals.HIVE_CAPACITY.size():
+		upgrade_hive_button.disabled = true
+		return
+	var cost: int = Globals.HIVE_UPGRADE_COST.get(hive.level, 0)
+	upgrade_hive_button.disabled = hive.used_cells < hive.capacity or Globals.coins < cost
 
 func update_selected_hive_counts() -> void:
 	var counts := {1: 0, 2: 0, 3: 0}
@@ -88,6 +96,7 @@ func honey_update(honey_points: int):
 	
 func coins_update(coins: int):
 	coins_counter_label.text = str(coins)
+	update_upgrade_button()
 
 func bee_update(bee: int):
 	bee_counter_label.text = str(bee)

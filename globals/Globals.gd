@@ -2,7 +2,8 @@ extends Node
 
 const RESET_BEE_COUNT := -10
 const BEE_CELL_COST := {1: 1, 2: 1, 3: 2}
-const HIVE_CAPACITY := [10, 15, 22]
+const HIVE_CAPACITY := [10, 15, 22, 30]
+const HIVE_UPGRADE_COST := {1: 150, 2: 400, 3: 1000}
 
 var honey_points := 0
 var for_sell_honey := 10
@@ -86,6 +87,12 @@ func upgrade_hive(hive):
 		return
 	if hive.level >= HIVE_CAPACITY.size():
 		return
+	if hive.used_cells < hive.capacity:
+		return
+	var cost: int = HIVE_UPGRADE_COST.get(hive.level, 0)
+	if coins < cost:
+		return
+	coins_update(-cost)
 	hive.level += 1
 	hive.capacity = HIVE_CAPACITY[hive.level - 1]
 	hive_cells_update(hive)
