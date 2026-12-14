@@ -1,6 +1,8 @@
 extends Node
 
 const RESET_BEE_COUNT := -10
+const BEE_CELL_COST := {1: 1, 2: 1, 3: 2}
+const HIVE_CAPACITY := [10, 15, 22]
 
 var honey_points := 0
 var for_sell_honey := 10
@@ -9,12 +11,14 @@ var coins := 0
 var coins_for_purchase := 10
 
 var current_bee := 0
+var bee_counts := {1: 0, 2: 0, 3: 0}
 var max_bee := 10
 var bee_speed := randf_range(1.2, 2.0)
 var min_bee_speed := 0.0
 
 var beehive := 0
 var max_beehive := 5
+var selected_hive = null
 
 var is_dragging = false
 
@@ -26,11 +30,62 @@ func coins_update(amount: int):
 	coins += amount
 	EventBus.coin_changed.emit(coins)
 	
-func bee_update(amount: int):
+func bee_update(amount: int, level: int = 1):
 	current_bee += amount
+	if bee_counts.has(level):
+		bee_counts[level] += amount
 	EventBus.bee_changed.emit(current_bee)
 
 func beehive_update(amount: int):
 	beehive += amount
 	EventBus.beehive_changed.emit(beehive)
-		
+
+func bee_cell_cost(level: int) -> int:
+	return BEE_CELL_COST.get(level, 1)
+
+func get_hives() -> Array:
+	return get_tree().get_nodes_in_group("beehive")
+
+func total_capacity() -> int:
+	var total := 0
+	for hive in get_hives():
+		total += hive.capacity
+	return total
+
+func total_used() -> int:
+	var total := 0
+	for hive in get_hives():
+		total += hive.used_cells
+	return total
+
+func get_last_hive():
+	var hives := get_hives()
+	if hives.is_empty():
+		return null
+	return hives[hives.size() - 1]
+
+func can_buy_hive() -> bool:
+	if beehive >= max_beehive:
+		return false
+	var last_hive = get_last_hive()
+	return last_hive == null or last_hive.used_cells >= last_hive.capacity
+
+func select_hive(hive):
+	selected_hive = hive
+	EventBus.hive_selected.emit(hive)
+	hive_cells_update(hive)
+
+func hive_cells_update(hive):
+	if hive == null:
+		EventBus.hive_cells_changed.emit(0, 0)
+	elif hive == selected_hive:
+		EventBus.hive_cells_changed.emit(hive.used_cells, hive.capacity)
+
+func upgrade_hive(hive):
+	if hive == null:
+		return
+	if hive.level >= HIVE_CAPACITY.size():
+		return
+	hive.level += 1
+	hive.capacity = HIVE_CAPACITY[hive.level - 1]
+	hive_cells_update(hive)

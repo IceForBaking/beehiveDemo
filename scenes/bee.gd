@@ -9,6 +9,7 @@ class_name Bee extends Area2D
 
 var is_dragging = false
 var is_merging = false
+var hive = null
 
 var time := 0.0
 var speed := randf_range(1.2, 2.0)  
@@ -39,14 +40,32 @@ func _process(delta):
 			rotation = Vector2(dx, dy).angle()
 			
 func merg_obj(other_merge_obj):
+	if level >= MergeManager.max_level:
+		return
+	if Globals.coins < merge_purchase:
+		return
 	
-	#if Globals.coins >= merge_purchase:
 	var spawn_pos = other_merge_obj.global_position
-	MergeManager.spawn_merge_obj(spawn_pos, level)
-		
-	if level != MergeManager.max_level:
-		other_merge_obj.queue_free()
-		queue_free()
+	var target_hive = hive if hive != null else other_merge_obj.hive
+	var new_bee = MergeManager.spawn_merge_obj(spawn_pos, level)
+	if new_bee == null:
+		return
+	
+	if hive != null:
+		hive.remove_bee(self)
+	if other_merge_obj.hive != null:
+		other_merge_obj.hive.remove_bee(other_merge_obj)
+	
+	Globals.coins_update(-merge_purchase)
+	Globals.bee_update(-2, level)
+	Globals.bee_update(1, level + 1)
+	
+	if target_hive != null:
+		new_bee.hive = target_hive
+		target_hive.add_bee(new_bee)
+	
+	other_merge_obj.queue_free()
+	queue_free()
 		
 func _on_timer_timeout() -> void:
 	Globals.honey_points_update(update_from_bee)
@@ -61,7 +80,7 @@ func _on_button_button_up() -> void:
 	is_dragging = false
 
 func _on_area_entered(area: Area2D) -> void:
-	if area.is_in_group("merge") and Globals.coins >= merge_purchase:
+	if area.is_in_group("merge") and Globals.coins >= merge_purchase and level < MergeManager.max_level:
 		area.is_dragging = true
 		if area.level == level:
 			if area.get_instance_id() > get_instance_id():

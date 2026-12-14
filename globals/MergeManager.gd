@@ -19,6 +19,8 @@ func spawn_merge_obj(pos : Vector2, current_level : int):
 		new_merge_obg.global_position = pos
 		
 		call_deferred("add_child_to_game", new_merge_obg)
+		return new_merge_obg
+	return null
 	
 func add_child_to_game(merge_obj_node):
 	get_tree().current_scene.add_child(merge_obj_node)

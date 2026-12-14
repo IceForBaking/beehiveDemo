@@ -12,18 +12,44 @@ var bee_update := 1
 
 var hold_time := 0
 
-func spawn_point_updater():
+func _ready() -> void:
+	EventBus.coin_changed.connect(_on_resources_changed)
+	EventBus.bee_changed.connect(_on_resources_changed)
+	EventBus.hive_selected.connect(_on_hive_selected)
+	EventBus.hive_cells_changed.connect(_on_hive_cells_changed)
+	update_buy_bee_button()
+
+func spawn_point_updater(hive):
 	spawn_point.position = Vector2(randf_range(0, beehive_container.size.x), randf_range(0, beehive_container.size.y))
 	print(spawn_point.position)
-	beehive_container.bee_spawn()
+	beehive_container.bee_spawn(hive)
 	
 func _on_buy_bee_button_pressed() -> void:
-	if Globals.coins >= Globals.coins_for_purchase:
-		Globals.coins_update(coins_reset)
-		Globals.bee_update(bee_update)
-		spawn_point_updater()
-		if  Globals.current_bee == Globals.max_bee:
-			buy_bee_button.disabled = true
+	var hive = Globals.selected_hive
+	if hive == null:
+		return
+	if Globals.coins < Globals.coins_for_purchase:
+		return
+	if not hive.can_add_bee(1):
+		return
+	
+	Globals.coins_update(coins_reset)
+	Globals.bee_update(bee_update, 1)
+	spawn_point_updater(hive)
+	update_buy_bee_button()
+
+func update_buy_bee_button() -> void:
+	var hive = Globals.selected_hive
+	buy_bee_button.disabled = hive == null or Globals.coins < Globals.coins_for_purchase or not hive.can_add_bee(1)
+
+func _on_resources_changed(_value) -> void:
+	update_buy_bee_button()
+
+func _on_hive_selected(_hive) -> void:
+	update_buy_bee_button()
+
+func _on_hive_cells_changed(_used_cells, _capacity) -> void:
+	update_buy_bee_button()
 
 func _on_sell_honey_button_pressed() -> void:
 	if Globals.honey_points >= Globals.for_sell_honey:
@@ -38,10 +64,4 @@ func _on_sell_honey_button_pressed() -> void:
 		
 
 func _on_beehive_buying_button_check_max_beehives() -> void:
-	if Globals.beehive == Globals.max_beehive:
-		if Globals.current_bee >= Globals.max_bee:
-			buy_bee_button.disabled = true
-		else:
-			buy_bee_button.disabled = false
-	elif Globals.current_bee < Globals.max_bee:
-		buy_bee_button.disabled = false
+	update_buy_bee_button()
