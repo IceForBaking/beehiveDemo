@@ -3,4 +3,4 @@ extends Button
 
 
 func _on_pressed() -> void:
-	Globals.coins += 10
+	Globals.coins += 100000

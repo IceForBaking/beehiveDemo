@@ -15,6 +15,7 @@ extends CanvasLayer
 @onready var beehive_shop: GridContainer = %BeehiveShop
 @onready var hive_info_label: Label = %HiveInfoLabel
 @onready var upgrade_hive_button: Button = %UpgradeHiveButton
+@onready var merge_all_button: Button = $HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer/Button
 
 func _ready() -> void:
 	EventBus.honey_changed.connect(honey_update)
@@ -23,12 +24,20 @@ func _ready() -> void:
 	EventBus.beehive_changed.connect(beehive_update)
 	EventBus.hive_selected.connect(hive_selected_update)
 	EventBus.hive_cells_changed.connect(hive_cells_update)
+	merge_all_button.pressed.connect(_on_merge_all_pressed)
 	
 	bee_update(Globals.current_bee)
 	hive_selected_update(Globals.selected_hive)
 
 func _on_upgrade_hive_pressed() -> void:
 	Globals.upgrade_hive(Globals.selected_hive)
+
+func _on_merge_all_pressed() -> void:
+	if MergeManager.is_merging_all:
+		return
+	merge_all_button.disabled = true
+	await MergeManager.merge_all()
+	update_merge_all_button()
 
 func hive_selected_update(hive) -> void:
 	if hive == null:
@@ -43,6 +52,7 @@ func hive_cells_update(used_cells: int, capacity: int) -> void:
 		hive_level = hive.level
 	hive_info_label.text = "L%d  %d/%d" % [hive_level, used_cells, capacity]
 	update_upgrade_button()
+	update_merge_all_button()
 	update_selected_hive_counts()
 
 func update_upgrade_button() -> void:
@@ -52,6 +62,14 @@ func update_upgrade_button() -> void:
 		return
 	var cost: int = Globals.HIVE_UPGRADE_COST.get(hive.level, 0)
 	upgrade_hive_button.disabled = hive.used_cells < hive.capacity or Globals.coins < cost
+
+func update_merge_all_button() -> void:
+	var plan := MergeManager.get_merge_plan(Globals.get_hives())
+	var pair_count: int = plan["pairs"].size()
+	var total_cost: int = plan["total_cost"]
+	merge_all_button.text = "Merge All (%d pairs)" % pair_count
+	merge_all_button.tooltip_text = "Стоимость: %d монет за %d пар (все ульи)" % [total_cost, pair_count]
+	merge_all_button.disabled = pair_count == 0 or MergeManager.is_merging_all
 
 func update_selected_hive_counts() -> void:
 	var counts := {1: 0, 2: 0, 3: 0}
@@ -97,10 +115,12 @@ func honey_update(honey_points: int):
 func coins_update(coins: int):
 	coins_counter_label.text = str(coins)
 	update_upgrade_button()
+	update_merge_all_button()
 
 func bee_update(bee: int):
 	bee_counter_label.text = str(bee)
 	update_selected_hive_counts()
+	update_merge_all_button()
 
 func beehive_update(beehive: int):
 	beehive_counter_label.text = str(beehive)

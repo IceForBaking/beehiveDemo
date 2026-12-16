@@ -17,6 +17,8 @@
 [ext_resource type="Script" uid="uid://b7c247f7wbivh" path="res://scenes/galss_button.gd" id="13_dss4m"]
 [ext_resource type="AudioStream" uid="uid://dhdqevs8jjabn" path="res://sounds/Spring Break.wav" id="14_o8fc1"]
 [ext_resource type="Script" uid="uid://b7xa0xdyk43f4" path="res://scenes/dev_coins_button.gd" id="15_dss4m"]
+[ext_resource type="Texture2D" uid="uid://dxwrmm50c1413" path="res://assets/Bee.png" id="16_pm21f"]
+[ext_resource type="Texture2D" uid="uid://8e7jj81knjnl" path="res://assets/Bee3.png" id="17_2lf6f"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_k0juu"]
 shader = ExtResource("2_4wyf3")
@@ -41,48 +43,6 @@ shader_parameter/hdr = false
 shader_parameter/seed = 8.155
 
 [sub_resource type="SphereMesh" id="SphereMesh_w7kh3"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7t5mc"]
-content_margin_left = 9.0
-content_margin_top = 3.0
-content_margin_right = 9.0
-content_margin_bottom = 3.0
-bg_color = Color(0.46666667, 0.47058824, 0.4, 0.62)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.95686275, 0.89411765, 0.7607843, 1)
-corner_radius_top_left = 20
-corner_radius_top_right = 20
-corner_radius_bottom_right = 20
-corner_radius_bottom_left = 20
-shadow_color = Color(0.18, 0.15, 0.1, 0.2)
-shadow_size = 4
-shadow_offset = Vector2(0, 2)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lakw3"]
-content_margin_left = 9.0
-content_margin_top = 3.0
-content_margin_right = 9.0
-content_margin_bottom = 3.0
-bg_color = Color(0.46666667, 0.47058824, 0.4, 0.62)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.95686275, 0.89411765, 0.7607843, 1)
-corner_radius_top_left = 20
-corner_radius_top_right = 20
-corner_radius_bottom_right = 20
-corner_radius_bottom_left = 20
-shadow_color = Color(0.18, 0.15, 0.1, 0.2)
-shadow_size = 4
-shadow_offset = Vector2(0, 2)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_w7kh3"]
-atlas = ExtResource("8_7r4gi")
-region = Rect2(97, 2, 14, 14)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pm21f"]
 content_margin_left = 9.0
@@ -122,11 +82,53 @@ shadow_color = Color(0.18, 0.15, 0.1, 0.2)
 shadow_size = 4
 shadow_offset = Vector2(0, 2)
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_w7kh3"]
+atlas = ExtResource("8_7r4gi")
+region = Rect2(97, 2, 14, 14)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7iits"]
+content_margin_left = 9.0
+content_margin_top = 3.0
+content_margin_right = 9.0
+content_margin_bottom = 3.0
+bg_color = Color(0.46666667, 0.47058824, 0.4, 0.62)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95686275, 0.89411765, 0.7607843, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0.18, 0.15, 0.1, 0.2)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_oo54l"]
+content_margin_left = 9.0
+content_margin_top = 3.0
+content_margin_right = 9.0
+content_margin_bottom = 3.0
+bg_color = Color(0.46666667, 0.47058824, 0.4, 0.62)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95686275, 0.89411765, 0.7607843, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0.18, 0.15, 0.1, 0.2)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
+
 [sub_resource type="AtlasTexture" id="AtlasTexture_o8fc1"]
 atlas = ExtResource("10_jhx03")
 region = Rect2(218.73029, 104.21019, 147.77927, 111.1449)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7iits"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kpybi"]
 content_margin_left = 18.0
 content_margin_top = 12.0
 content_margin_right = 18.0
@@ -145,7 +147,7 @@ shadow_color = Color(0, 0, 0, 0.18)
 shadow_size = 8
 shadow_offset = Vector2(0, 4)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_oo54l"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ctatt"]
 content_margin_left = 18.0
 content_margin_top = 12.0
 content_margin_right = 18.0
@@ -164,7 +166,7 @@ shadow_color = Color(0, 0, 0, 0.18)
 shadow_size = 2
 shadow_offset = Vector2(0, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kpybi"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xgqkh"]
 content_margin_left = 18.0
 content_margin_top = 12.0
 content_margin_right = 18.0
@@ -183,7 +185,7 @@ shadow_color = Color(0, 0, 0, 0.18)
 shadow_size = 10
 shadow_offset = Vector2(0, 5)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ctatt"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_munwf"]
 content_margin_left = 18.0
 content_margin_top = 12.0
 content_margin_right = 18.0
@@ -200,9 +202,9 @@ corner_radius_bottom_right = 20
 corner_radius_bottom_left = 20
 shadow_color = Color(0, 0, 0, 0.18)
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_xgqkh"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_ts3gi"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_munwf"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0nbtd"]
 content_margin_left = 18.0
 content_margin_top = 12.0
 content_margin_right = 18.0
@@ -221,7 +223,7 @@ shadow_color = Color(0, 0, 0, 0.18)
 shadow_size = 8
 shadow_offset = Vector2(0, 4)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ts3gi"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_37qwj"]
 content_margin_left = 18.0
 content_margin_top = 12.0
 content_margin_right = 18.0
@@ -240,7 +242,7 @@ shadow_color = Color(0, 0, 0, 0.18)
 shadow_size = 2
 shadow_offset = Vector2(0, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0nbtd"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_navra"]
 content_margin_left = 18.0
 content_margin_top = 12.0
 content_margin_right = 18.0
@@ -259,7 +261,7 @@ shadow_color = Color(0, 0, 0, 0.18)
 shadow_size = 10
 shadow_offset = Vector2(0, 5)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_37qwj"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_luhhm"]
 content_margin_left = 18.0
 content_margin_top = 12.0
 content_margin_right = 18.0
@@ -276,11 +278,87 @@ corner_radius_bottom_right = 20
 corner_radius_bottom_left = 20
 shadow_color = Color(0, 0, 0, 0.18)
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_navra"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_fh13f"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_xo05s"]
 atlas = ExtResource("10_jhx03")
 region = Rect2(180, 105, 10, 15)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rup4s"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(0.92156863, 0.63529414, 0.23137255, 0.28)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.65)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.18)
+shadow_size = 8
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4kbfs"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(0.7882353, 0.50980395, 0.15294118, 0.35)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.55)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.18)
+shadow_size = 2
+shadow_offset = Vector2(0, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_f17e3"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(1, 0.75686276, 0.36078432, 0.32)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.75)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.18)
+shadow_size = 10
+shadow_offset = Vector2(0, 5)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_x2olw"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+bg_color = Color(0.57254905, 0.57254905, 0.57254905, 0.25)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.45)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+shadow_color = Color(0, 0, 0, 0.18)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_817gm"]
 
 [node name="World" type="Node2D" unique_id=1935006409]
 script = ExtResource("1_jhx03")
@@ -378,7 +456,7 @@ theme_override_constants/separation = 20
 [node name="HoneyContainer" type="PanelContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=1720834108]
 custom_minimum_size = Vector2(100, 50)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_7t5mc")
+theme_override_styles/panel = SubResource("StyleBoxFlat_pm21f")
 script = ExtResource("8_7t5mc")
 
 [node name="HBoxContainer" type="HBoxContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer/HoneyContainer" unique_id=81632145]
@@ -401,7 +479,7 @@ text = "0"
 [node name="Coin\'sContainer" type="PanelContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=1489776925]
 custom_minimum_size = Vector2(100, 50)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_lakw3")
+theme_override_styles/panel = SubResource("StyleBoxFlat_2lf6f")
 script = ExtResource("8_7t5mc")
 
 [node name="HBoxContainer" type="HBoxContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer/Coin\'sContainer" unique_id=1681115851]
@@ -425,7 +503,7 @@ text = "0"
 [node name="Bee\'sContainer" type="PanelContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=464260007]
 custom_minimum_size = Vector2(100, 50)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_pm21f")
+theme_override_styles/panel = SubResource("StyleBoxFlat_7iits")
 script = ExtResource("8_7t5mc")
 
 [node name="HBoxContainer" type="HBoxContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer/Bee\'sContainer" unique_id=1694061276]
@@ -449,7 +527,7 @@ text = "0"
 [node name="Bee\'sContainer2" type="PanelContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=1009426368]
 custom_minimum_size = Vector2(100, 50)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_2lf6f")
+theme_override_styles/panel = SubResource("StyleBoxFlat_oo54l")
 script = ExtResource("8_7t5mc")
 
 [node name="HBoxContainer" type="HBoxContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer/Bee\'sContainer2" unique_id=1455874593]
@@ -487,11 +565,11 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_disabled_color = Color(1, 1, 1, 0.55)
 theme_override_font_sizes/font_size = 23
-theme_override_styles/normal = SubResource("StyleBoxFlat_7iits")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_oo54l")
-theme_override_styles/hover = SubResource("StyleBoxFlat_kpybi")
-theme_override_styles/disabled = SubResource("StyleBoxFlat_ctatt")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xgqkh")
+theme_override_styles/normal = SubResource("StyleBoxFlat_kpybi")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_ctatt")
+theme_override_styles/hover = SubResource("StyleBoxFlat_xgqkh")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_munwf")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_ts3gi")
 text = "Buy Bee"
 script = ExtResource("13_dss4m")
 
@@ -505,11 +583,11 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_disabled_color = Color(1, 1, 1, 0.55)
 theme_override_font_sizes/font_size = 23
-theme_override_styles/normal = SubResource("StyleBoxFlat_munwf")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_ts3gi")
-theme_override_styles/hover = SubResource("StyleBoxFlat_0nbtd")
-theme_override_styles/disabled = SubResource("StyleBoxFlat_37qwj")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_navra")
+theme_override_styles/normal = SubResource("StyleBoxFlat_0nbtd")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_37qwj")
+theme_override_styles/hover = SubResource("StyleBoxFlat_navra")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_luhhm")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_fh13f")
 text = "Sell Honey"
 script = ExtResource("13_dss4m")
 base_color = Color(0.6431373, 0.8509804, 0.29411766, 1)
@@ -554,15 +632,13 @@ size_flags_vertical = 4
 
 [node name="FoldableContainer" type="FoldableContainer" parent="HUD/HoneyShop/ColorRect/VBoxContainer" unique_id=1465049110]
 layout_mode = 2
-folded = true
 title = "Bee's"
 title_alignment = 1
 
 [node name="VBoxContainer" type="VBoxContainer" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer" unique_id=1309508805]
-visible = false
 layout_mode = 2
 
-[node name="HiveInfoLabel" type="Label" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer"]
+[node name="HiveInfoLabel" type="Label" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer" unique_id=845230765]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
@@ -596,7 +672,7 @@ custom_minimum_size = Vector2(54.3, 20)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
-texture = SubResource("AtlasTexture_xo05s")
+texture = ExtResource("16_pm21f")
 expand_mode = 1
 stretch_mode = 5
 
@@ -615,7 +691,7 @@ custom_minimum_size = Vector2(54.3, 20)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
-texture = SubResource("AtlasTexture_xo05s")
+texture = ExtResource("17_2lf6f")
 expand_mode = 1
 stretch_mode = 5
 
@@ -626,18 +702,18 @@ theme_override_font_sizes/font_size = 20
 text = "0"
 vertical_alignment = 1
 
-[node name="UpgradeHiveButton" type="Button" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer"]
+[node name="UpgradeHiveButton" type="Button" parent="HUD/HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer" unique_id=1130727533]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_disabled_color = Color(1, 1, 1, 0.55)
 theme_override_font_sizes/font_size = 23
-theme_override_styles/normal = SubResource("StyleBoxFlat_7iits")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_oo54l")
-theme_override_styles/hover = SubResource("StyleBoxFlat_kpybi")
-theme_override_styles/disabled = SubResource("StyleBoxFlat_ctatt")
-theme_override_styles/focus = SubResource("StyleBoxEmpty_xgqkh")
+theme_override_styles/normal = SubResource("StyleBoxFlat_rup4s")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_4kbfs")
+theme_override_styles/hover = SubResource("StyleBoxFlat_f17e3")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_x2olw")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_817gm")
 text = "Upgrade Hive"
 script = ExtResource("13_dss4m")
 
@@ -646,7 +722,6 @@ layout_mode = 2
 text = "Merge all"
 
 [node name="DevCont" type="HBoxContainer" parent="HUD" unique_id=1579806017]
-visible = false
 offset_right = 40.0
 offset_bottom = 40.0
 
