@@ -138,54 +138,59 @@ func _make_style(
 
 func _create_styles():
 
-	add_theme_stylebox_override(
-		"normal",
-		_make_style(
-			base_color,
-			normal_alpha,
-			normal_border_alpha,
-			normal_shadow_size,
-			normal_shadow_offset
+	if not has_theme_stylebox_override("normal"):
+		add_theme_stylebox_override(
+			"normal",
+			_make_style(
+				base_color,
+				normal_alpha,
+				normal_border_alpha,
+				normal_shadow_size,
+				normal_shadow_offset
+			)
 		)
-	)
 
-	add_theme_stylebox_override(
-		"hover",
-		_make_style(
-			hover_color,
-			hover_alpha,
-			hover_border_alpha,
-			hover_shadow_size,
-			hover_shadow_offset
+	if not has_theme_stylebox_override("hover"):
+		add_theme_stylebox_override(
+			"hover",
+			_make_style(
+				hover_color,
+				hover_alpha,
+				hover_border_alpha,
+				hover_shadow_size,
+				hover_shadow_offset
+			)
 		)
-	)
 
-	add_theme_stylebox_override(
-		"pressed",
-		_make_style(
-			pressed_color,
-			pressed_alpha,
-			pressed_border_alpha,
-			pressed_shadow_size,
-			pressed_shadow_offset
+	if not has_theme_stylebox_override("pressed"):
+		add_theme_stylebox_override(
+			"pressed",
+			_make_style(
+				pressed_color,
+				pressed_alpha,
+				pressed_border_alpha,
+				pressed_shadow_size,
+				pressed_shadow_offset
+			)
 		)
-	)
 
-	add_theme_stylebox_override(
-		"disabled",
-		_make_style(
-			disabled_color,
-			disabled_alpha,
-			disabled_border_alpha,
-			0,
-			0
+	if not has_theme_stylebox_override("disabled"):
+		add_theme_stylebox_override(
+			"disabled",
+			_make_style(
+				disabled_color,
+				disabled_alpha,
+				disabled_border_alpha,
+				0,
+				0
+			)
 		)
-	)
 
-	add_theme_stylebox_override(
-		"focus",
-		StyleBoxEmpty.new()
-	)
+	if not has_theme_stylebox_override("focus"):
+		add_theme_stylebox_override(
+			"focus",
+			StyleBoxEmpty.new()
+		)
 
 
 # ==========================================

@@ -6,16 +6,35 @@ extends CanvasLayer
 @onready var beehive_counter_label: Label = %BeehiveCounterLabel
 @onready var camera: Camera2D = %Camera2D
 
+const PANEL_SLIDE_DURATION := 0.28
+const PANEL_SLIDE_TRANS := Tween.TRANS_CUBIC
+const PANEL_SLIDE_EASE := Tween.EASE_OUT
+const PANEL_WIDTH := 420.0
+const PANEL_RIGHT_MARGIN := 34.0
+const PANEL_TAB_ARROW_OPEN := "◀"
+const PANEL_TAB_ARROW_CLOSED := "▶"
+
 @onready var bee_level_labels: Array[Label] = [
-	$HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer/HBoxContainer/BeeCounterLabel,
-	$HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer/HBoxContainer2/BeeCounterLabel,
-	$HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer/HBoxContainer3/BeeCounterLabel,
+	$HoneyShop/ColorRect/VBoxContainer/PanelBodyClip/PanelBody/ContentBlock/HBoxContainer/BeeCounterLabel,
+	$HoneyShop/ColorRect/VBoxContainer/PanelBodyClip/PanelBody/ContentBlock/HBoxContainer2/BeeCounterLabel,
+	$HoneyShop/ColorRect/VBoxContainer/PanelBodyClip/PanelBody/ContentBlock/HBoxContainer3/BeeCounterLabel,
 ]
 
 @onready var beehive_shop: GridContainer = %BeehiveShop
 @onready var hive_info_label: Label = %HiveInfoLabel
+@onready var hive_progress_bar: ProgressBar = %HiveProgressBar
+@onready var hive_free_label: Label = %HiveFreeLabel
 @onready var upgrade_hive_button: Button = %UpgradeHiveButton
-@onready var merge_all_button: Button = $HoneyShop/ColorRect/VBoxContainer/FoldableContainer/VBoxContainer/Button
+@onready var merge_all_button: Button = $HoneyShop/ColorRect/VBoxContainer/PanelBodyClip/PanelBody/ButtonsBlock/Button
+@onready var panel_toggle_button: Button = %PanelToggleButton
+@onready var panel_title_label: Button = %PanelTitleLabel
+@onready var panel_tab_button: Button = %PanelTabButton
+@onready var panel_body_clip: Control = %PanelBodyClip
+@onready var panel_body: VBoxContainer = %PanelBody
+@onready var honey_shop: HBoxContainer = $HoneyShop
+
+var panel_tween: Tween
+var is_panel_open := false
 
 func _ready() -> void:
 	EventBus.honey_changed.connect(honey_update)
@@ -25,9 +44,38 @@ func _ready() -> void:
 	EventBus.hive_selected.connect(hive_selected_update)
 	EventBus.hive_cells_changed.connect(hive_cells_update)
 	merge_all_button.pressed.connect(_on_merge_all_pressed)
+	panel_toggle_button.pressed.connect(_on_panel_close_pressed)
+	panel_title_label.pressed.connect(_on_panel_close_pressed)
+	panel_tab_button.pressed.connect(_on_panel_tab_pressed)
+	panel_body_clip.custom_minimum_size.y = panel_body.get_combined_minimum_size().y
+	set_panel_open(false, false)
 	
 	bee_update(Globals.current_bee)
 	hive_selected_update(Globals.selected_hive)
+
+func _on_panel_tab_pressed() -> void:
+	set_panel_open(not is_panel_open)
+
+func _on_panel_close_pressed() -> void:
+	if is_panel_open:
+		set_panel_open(false)
+
+func set_panel_open(open: bool, animate: bool = true) -> void:
+	is_panel_open = open
+	panel_tab_button.text = PANEL_TAB_ARROW_OPEN if open else PANEL_TAB_ARROW_CLOSED
+	panel_tab_button.tooltip_text = "Закрыть панель" if open else "Открыть панель"
+	var target_left := -(PANEL_WIDTH + PANEL_RIGHT_MARGIN) if open else 0.0
+	var target_right := -PANEL_RIGHT_MARGIN if open else PANEL_WIDTH
+	if panel_tween and panel_tween.is_running():
+		panel_tween.kill()
+	if not animate:
+		honey_shop.offset_left = target_left
+		honey_shop.offset_right = target_right
+		return
+	panel_tween = create_tween().set_parallel(true)
+	panel_tween.set_trans(PANEL_SLIDE_TRANS).set_ease(PANEL_SLIDE_EASE)
+	panel_tween.tween_property(honey_shop, "offset_left", target_left, PANEL_SLIDE_DURATION)
+	panel_tween.tween_property(honey_shop, "offset_right", target_right, PANEL_SLIDE_DURATION)
 
 func _on_upgrade_hive_pressed() -> void:
 	Globals.upgrade_hive(Globals.selected_hive)
@@ -50,7 +98,10 @@ func hive_cells_update(used_cells: int, capacity: int) -> void:
 	var hive_level := 0
 	if hive != null:
 		hive_level = hive.level
-	hive_info_label.text = "L%d  %d/%d" % [hive_level, used_cells, capacity]
+	hive_info_label.text = "Lv. %d   %d / %d" % [hive_level, used_cells, capacity]
+	hive_progress_bar.max_value = max(capacity, 1)
+	hive_progress_bar.value = clamp(used_cells, 0, max(capacity, 1))
+	hive_free_label.text = "Free: %d cells" % max(capacity - used_cells, 0)
 	update_upgrade_button()
 	update_merge_all_button()
 	update_selected_hive_counts()
@@ -58,16 +109,18 @@ func hive_cells_update(used_cells: int, capacity: int) -> void:
 func update_upgrade_button() -> void:
 	var hive = Globals.selected_hive
 	if hive == null or hive.level >= Globals.HIVE_CAPACITY.size():
+		upgrade_hive_button.text = "Upgrade Hive"
 		upgrade_hive_button.disabled = true
 		return
 	var cost: int = Globals.HIVE_UPGRADE_COST.get(hive.level, 0)
+	upgrade_hive_button.text = "Upgrade Hive  %d" % cost
 	upgrade_hive_button.disabled = hive.used_cells < hive.capacity or Globals.coins < cost
 
 func update_merge_all_button() -> void:
 	var plan := MergeManager.get_merge_plan(Globals.get_hives())
 	var pair_count: int = plan["pairs"].size()
 	var total_cost: int = plan["total_cost"]
-	merge_all_button.text = "Merge All (%d pairs)" % pair_count
+	merge_all_button.text = "Merge All"
 	merge_all_button.tooltip_text = "Стоимость: %d монет за %d пар (все ульи)" % [total_cost, pair_count]
 	merge_all_button.disabled = pair_count == 0 or MergeManager.is_merging_all
 
@@ -79,7 +132,7 @@ func update_selected_hive_counts() -> void:
 			if counts.has(bee.level):
 				counts[bee.level] += 1
 	for i in bee_level_labels.size():
-		bee_level_labels[i].text = str(counts.get(i + 1, 0))
+		bee_level_labels[i].text = "× %d" % counts.get(i + 1, 0)
 
 func _input(event: InputEvent) -> void:
 	
