@@ -7,9 +7,12 @@ class_name Bee extends Area2D
 @export var merge_purchase : int = 1
 @export var center : Vector2 = Vector2()
 
+var bee_name: String = ""
 var is_dragging = false
 var is_merging = false
 var hive = null
+var tooltip: Label = null
+var tooltip_hovered := false
 
 var time := 0.0
 var speed := randf_range(1.2, 2.0)  
@@ -19,12 +22,54 @@ var offset = Vector2(0,0)
 
 func _ready() -> void:
 	audio_stream_player.pitch_scale = randf_range(0.5, 1.2)
+	tooltip = get_node_or_null("Tooltip")
+	var button = get_node_or_null("Button")
+	if button != null:
+		button.mouse_entered.connect(_on_button_mouse_entered)
+		button.mouse_exited.connect(_on_button_mouse_exited)
+
+func get_display_name() -> String:
+	if bee_name.is_empty():
+		return "Пчела %d ур." % level
+	return bee_name
+
+func _show_tooltip() -> void:
+	if tooltip == null:
+		return
+	if bee_name.is_empty():
+		tooltip.text = get_display_name()
+	else:
+		tooltip.text = "%s, %d ур." % [bee_name, level]
+	tooltip.reset_size()
+	tooltip.visible = true
+	_update_tooltip_transform()
+
+func _hide_tooltip() -> void:
+	if tooltip != null:
+		tooltip.visible = false
+
+func _update_tooltip_transform() -> void:
+	if tooltip == null or not tooltip.visible:
+		return
+	tooltip.global_position = global_position + Vector2(12, -30)
+	tooltip.rotation = -rotation
+
+func _on_button_mouse_entered() -> void:
+	tooltip_hovered = true
+	if not is_dragging and not is_merging:
+		_show_tooltip()
+
+func _on_button_mouse_exited() -> void:
+	tooltip_hovered = false
+	_hide_tooltip()
 
 func _process(delta):
 	if is_merging:
+		_hide_tooltip()
 		return
 	print(is_dragging)
 	if is_dragging:
+		_hide_tooltip()
 		monitoring = true
 		position = get_global_mouse_position() - offset
 	else:
@@ -40,6 +85,8 @@ func _process(delta):
 		
 		if Vector2(dx, dy).length() > 0:
 			rotation = Vector2(dx, dy).angle()
+		
+		_update_tooltip_transform()
 			
 func merg_obj(other_merge_obj):
 	await MergeManager.merge_bees(self, other_merge_obj)
@@ -51,10 +98,13 @@ func _on_button_button_down() -> void:
 	z_index = 1
 	is_dragging = true
 	offset = get_global_mouse_position() - global_position
+	_hide_tooltip()
 
 func _on_button_button_up() -> void:
 	z_index = 0
 	is_dragging = false
+	if tooltip_hovered and not is_merging:
+		_show_tooltip()
 
 func _on_area_entered(area: Area2D) -> void:
 	if is_merging or MergeManager.is_merging_all:

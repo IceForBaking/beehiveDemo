@@ -1,5 +1,6 @@
 extends Node
 
+const BeeNameDataScript = preload("res://globals/BeeNameData.gd")
 const MERGE_PARTICLE_SCENE := preload("res://particles/honey_prt.tscn")
 
 const MERGE_ANIM_DURATION := 0.25
@@ -157,6 +158,11 @@ func merge_bees(bee_a, bee_b) -> bool:
 	var new_bee = spawn_merge_obj(spawn_pos, level)
 	if new_bee == null:
 		return false
+	
+	if bee_a.bee_name.is_empty() or bee_b.bee_name.is_empty():
+		new_bee.bee_name = BeeNameDataScript.generate_name()
+	else:
+		new_bee.bee_name = BeeNameDataScript.merge_names(bee_a.bee_name, bee_b.bee_name)
 	
 	if bee_a.hive != null and is_instance_valid(bee_a.hive):
 		bee_a.hive.remove_bee(bee_a)
