@@ -33,6 +33,7 @@ autostart = true
 
 [node name="AudioStreamPlayer2D" type="AudioStreamPlayer2D" parent="." unique_id=1379798945]
 stream = ExtResource("3_j7nmq")
+bus = &"SFX"
 volume_db = -25.0
 pitch_scale = 0.5
 autoplay = true

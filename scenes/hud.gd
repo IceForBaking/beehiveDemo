@@ -14,6 +14,12 @@ const PANEL_RIGHT_MARGIN := 34.0
 const PANEL_TAB_ARROW_OPEN := "◀"
 const PANEL_TAB_ARROW_CLOSED := "▶"
 
+const HUM_ZOOM_MIN := 1.0
+const HUM_ZOOM_MAX := 2.0
+const HUM_MIN_DB := -20.0
+const HUM_MAX_DB := -6.0
+const HUM_FADE_DURATION := 0.2
+
 @onready var bee_level_labels: Array[Label] = [
 	$HoneyShop/ColorRect/VBoxContainer/PanelBodyClip/PanelBody/ContentBlock/HBoxContainer/BeeCounterLabel,
 	$HoneyShop/ColorRect/VBoxContainer/PanelBodyClip/PanelBody/ContentBlock/HBoxContainer2/BeeCounterLabel,
@@ -34,6 +40,7 @@ const PANEL_TAB_ARROW_CLOSED := "▶"
 @onready var honey_shop: HBoxContainer = $HoneyShop
 
 var panel_tween: Tween
+var hum_tween: Tween
 var is_panel_open := false
 
 func _ready() -> void:
@@ -49,6 +56,7 @@ func _ready() -> void:
 	panel_tab_button.pressed.connect(_on_panel_tab_pressed)
 	panel_body_clip.custom_minimum_size.y = panel_body.get_combined_minimum_size().y
 	set_panel_open(false, false)
+	_sync_hum_volume_to_zoom(false)
 	
 	bee_update(Globals.current_bee)
 	hive_selected_update(Globals.selected_hive)
@@ -139,6 +147,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index == 4 and camera.zoom < Vector2(2.0, 2.0):
 			camera.zoom += Vector2(0.1, 0.1)
+			_sync_hum_volume_to_zoom()
 			
 			if camera.zoom >= Vector2(1.4, 1.4):
 				Globals.bee_speed  = 0.1
@@ -146,6 +155,32 @@ func _input(event: InputEvent) -> void:
 		elif event.button_index == 5 and camera.zoom > Vector2(1.0, 1.0):
 			camera.zoom -= Vector2(0.1, 0.1)
 			Globals.bee_speed  = randf_range(1.2, 2.0)
+			_sync_hum_volume_to_zoom()
+
+func _get_hum_target_db() -> float:
+	var zoom_x := clampf(camera.zoom.x, HUM_ZOOM_MIN, HUM_ZOOM_MAX)
+	var t := inverse_lerp(HUM_ZOOM_MIN, HUM_ZOOM_MAX, zoom_x)
+	var target_linear := lerpf(db_to_linear(HUM_MIN_DB), db_to_linear(HUM_MAX_DB), t)
+	return linear_to_db(target_linear)
+
+func _sync_hum_volume_to_zoom(animate: bool = true) -> void:
+	var bus_idx := AudioServer.get_bus_index("SFX")
+	if bus_idx == -1:
+		return
+	var target_db := _get_hum_target_db()
+	if hum_tween and hum_tween.is_running():
+		hum_tween.kill()
+	if not animate:
+		AudioServer.set_bus_volume_db(bus_idx, target_db)
+		return
+	var current_db := AudioServer.get_bus_volume_db(bus_idx)
+	hum_tween = create_tween()
+	hum_tween.tween_method(_set_sfx_bus_volume_db, current_db, target_db, HUM_FADE_DURATION)
+
+func _set_sfx_bus_volume_db(value_db: float) -> void:
+	var bus_idx := AudioServer.get_bus_index("SFX")
+	if bus_idx != -1:
+		AudioServer.set_bus_volume_db(bus_idx, value_db)
 
 ## Scroll into beehive container
 	#if event is InputEventMouseMotion and camera.zoom > Vector2(1.2, 1.2):
