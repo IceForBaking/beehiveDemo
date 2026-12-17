@@ -35,14 +35,11 @@ autostart = true
 [node name="AudioStreamPlayer2D" type="AudioStreamPlayer2D" parent="." unique_id=1379798945]
 stream = ExtResource("3_6y1ap")
 bus = &"SFX"
-volume_db = -25.0
-pitch_scale = 0.5
-autoplay = true
-max_distance = 500.0
-attenuation = 1.8660663
-
-[node name="AudioListener2D" type="AudioListener2D" parent="." unique_id=1928624213]
-current = true
+volume_db = -13.0
+pitch_scale = 1.0
+autoplay = false
+max_distance = 2500.0
+attenuation = 0.8
 
 [node name="Tooltip" type="Label" parent="."]
 visible = false

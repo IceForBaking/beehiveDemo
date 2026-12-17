@@ -16,8 +16,8 @@ const PANEL_TAB_ARROW_CLOSED := "▶"
 
 const HUM_ZOOM_MIN := 1.0
 const HUM_ZOOM_MAX := 2.0
-const HUM_MIN_DB := -20.0
-const HUM_MAX_DB := -6.0
+const HUM_MIN_DB := -15.0
+const HUM_MAX_DB := -4.0
 const HUM_FADE_DURATION := 0.2
 
 @onready var bee_level_labels: Array[Label] = [

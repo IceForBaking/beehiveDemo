@@ -20,13 +20,86 @@ var a_size := randf_range(-200, 200)
 var b_size := randf_range(-100, 100)  
 var offset = Vector2(0,0)
 
+const MAX_ACTIVE_HUM_PLAYERS := 10
+const HUM_PITCH_LEVEL_RANGES := {
+	1: Vector2(1.0, 1.2),
+	2: Vector2(0.85, 1.0),
+	3: Vector2(0.7, 0.85),
+}
+const HUM_PITCH_JITTER := 0.075
+const HUM_START_DELAY_MAX := 0.3
+const HUM_MOD_AMPLITUDE := 0.03
+const HUM_MOD_SPEED_MIN := 0.5
+const HUM_MOD_SPEED_MAX := 1.0
+
+static var _hum_active_count := 0
+static var _hum_waiters: Array = []
+
+var _base_pitch := 1.0
+var _mod_phase := 0.0
+var _mod_speed := 0.8
+var _mod_time := 0.0
+var _hum_active_self := false
+
 func _ready() -> void:
-	audio_stream_player.pitch_scale = randf_range(0.5, 1.2)
+	_init_hum()
 	tooltip = get_node_or_null("Tooltip")
 	var button = get_node_or_null("Button")
 	if button != null:
 		button.mouse_entered.connect(_on_button_mouse_entered)
 		button.mouse_exited.connect(_on_button_mouse_exited)
+
+func _init_hum() -> void:
+	var scene_pitch := audio_stream_player.pitch_scale
+	var pitch_range: Vector2 = HUM_PITCH_LEVEL_RANGES.get(level, Vector2(1.0, 1.2))
+	var level_pitch := randf_range(pitch_range.x, pitch_range.y)
+	var jitter_mult := randf_range(1.0 - HUM_PITCH_JITTER, 1.0 + HUM_PITCH_JITTER)
+	_base_pitch = maxf(0.05, scene_pitch * level_pitch * jitter_mult)
+	_mod_phase = randf_range(0.0, TAU)
+	_mod_speed = randf_range(HUM_MOD_SPEED_MIN, HUM_MOD_SPEED_MAX)
+	_mod_time = 0.0
+	audio_stream_player.pitch_scale = _base_pitch
+	_start_hum_delayed()
+
+func _start_hum_delayed() -> void:
+	await get_tree().create_timer(randf_range(0.0, HUM_START_DELAY_MAX)).timeout
+	if not is_inside_tree():
+		return
+	if _hum_active_count < MAX_ACTIVE_HUM_PLAYERS:
+		_activate_hum()
+	elif not _hum_waiters.has(self):
+		_hum_waiters.append(self)
+
+func _activate_hum() -> void:
+	if _hum_active_self or not is_inside_tree():
+		return
+	if _hum_active_count >= MAX_ACTIVE_HUM_PLAYERS:
+		if not _hum_waiters.has(self):
+			_hum_waiters.append(self)
+		return
+	_hum_active_count += 1
+	_hum_active_self = true
+	audio_stream_player.pitch_scale = _base_pitch
+	audio_stream_player.play()
+
+func _exit_tree() -> void:
+	if _hum_active_self:
+		_hum_active_self = false
+		_hum_active_count = maxi(_hum_active_count - 1, 0)
+		_promote_next_hum()
+	else:
+		_hum_waiters.erase(self)
+
+static func _promote_next_hum() -> void:
+	while not _hum_waiters.is_empty():
+		var next_bee = _hum_waiters.pop_front()
+		if is_instance_valid(next_bee) and next_bee.is_inside_tree() and not next_bee._hum_active_self:
+			next_bee._activate_hum()
+			return
+
+func _update_hum_modulation(delta: float) -> void:
+	_mod_time += delta
+	audio_stream_player.pitch_scale = _base_pitch + sin(_mod_time * _mod_speed + _mod_phase) * HUM_MOD_AMPLITUDE
 
 func get_display_name() -> String:
 	if bee_name.is_empty():
@@ -64,6 +137,7 @@ func _on_button_mouse_exited() -> void:
 	_hide_tooltip()
 
 func _process(delta):
+	_update_hum_modulation(delta)
 	if is_merging:
 		_hide_tooltip()
 		return
