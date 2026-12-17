@@ -8,6 +8,88 @@
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_qorhp"]
 
+[sub_resource type="Shader" id="Shader_selglow"]
+code = "shader_type canvas_item;
+
+uniform vec4 glow_color : source_color = vec4(1.0, 0.8, 0.65, 1.0);
+uniform float glow_alpha = 0.9;
+uniform float rays_count = 20.0;
+uniform float ray_contrast = 0.22;
+uniform float radius = 0.95;
+uniform float rotation_speed = 0.5;
+
+void fragment() {
+	vec2 p = (UV - 0.5) * 2.0;
+	float dist = length(p);
+	float angle = atan(p.y, p.x);
+
+	float center = pow(1.0 - smoothstep(0.0, radius, dist), 1.2);
+	float halo = smoothstep(0.12, 0.5, dist) * (1.0 - smoothstep(0.5, radius, dist));
+	float radial = max(center * 0.6, halo);
+
+	float s1 = 0.5 + 0.5 * sin(angle * rays_count + TIME * rotation_speed);
+	float s2 = 0.5 + 0.5 * sin(angle * 13.0 - TIME * rotation_speed * 0.7);
+	float pattern = 0.55 * s1 + 0.45 * s2;
+	float rays = 1.0 - (1.0 - pattern) * ray_contrast;
+	rays *= 0.95 + 0.05 * sin(dist * 11.0 + angle * 3.0 + TIME * 0.8);
+
+	float alpha = radial * rays * glow_alpha * glow_color.a;
+	COLOR = vec4(glow_color.rgb, alpha) * COLOR;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_selglow"]
+resource_local_to_scene = true
+shader = SubResource("Shader_selglow")
+shader_parameter/glow_color = Color(1, 0.8, 0.65, 1)
+shader_parameter/glow_alpha = 1.23
+shader_parameter/rays_count = 19.65
+shader_parameter/ray_contrast = 0.12
+shader_parameter/radius = 1.045
+shader_parameter/rotation_speed = 0.5
+
+[sub_resource type="Shader" id="Shader_shine"]
+code = "shader_type canvas_item;
+
+uniform float shine_progress = -0.4;
+uniform float shine_width = 0.2;
+uniform float shine_alpha = 0.3;
+
+void fragment() {
+	vec2 uv = UV;
+
+	float diagonal = uv.x - uv.y * 0.35;
+
+	float band = 1.0 - smoothstep(
+		shine_width * 0.25,
+		shine_width,
+		abs(diagonal - shine_progress)
+	);
+
+	float vertical_fade =
+		smoothstep(0.0, 0.12, uv.y) *
+		(1.0 - smoothstep(0.55, 0.95, uv.y));
+
+	float edge_fade =
+		smoothstep(0.0, 0.035, uv.x) *
+		(1.0 - smoothstep(0.965, 1.0, uv.x));
+
+	float alpha = band *
+				  vertical_fade *
+				  edge_fade *
+				  shine_alpha;
+
+	COLOR = vec4(0.92, 0.97, 1.0, alpha);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_shine"]
+resource_local_to_scene = true
+shader = SubResource("Shader_shine")
+shader_parameter/shine_progress = -0.4
+shader_parameter/shine_width = 0.2
+shader_parameter/shine_alpha = 0.3
+
 [sub_resource type="Animation" id="Animation_qorhp"]
 length = 0.001
 tracks/0/type = "value"
@@ -123,6 +205,25 @@ offset_top = 8.23
 offset_right = 128.32516
 offset_bottom = 143.23
 texture = ExtResource("3_qorhp")
+
+[node name="SelectionGlow" type="ColorRect" parent="." unique_id=2086993155]
+visible = false
+show_behind_parent = true
+material = SubResource("ShaderMaterial_selglow")
+layout_mode = 0
+offset_left = -60.0
+offset_top = -60.0
+offset_right = 180.0
+offset_bottom = 195.0
+mouse_filter = 2
+
+[node name="SelectionShine" type="ColorRect" parent="." unique_id=34006742]
+z_index = 1
+material = SubResource("ShaderMaterial_shine")
+layout_mode = 0
+offset_right = 120.0
+offset_bottom = 135.0
+mouse_filter = 2
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=19840085]
 libraries/ = SubResource("AnimationLibrary_t5lks")
