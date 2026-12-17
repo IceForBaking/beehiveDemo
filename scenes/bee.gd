@@ -31,6 +31,8 @@ const HUM_START_DELAY_MAX := 0.3
 const HUM_MOD_AMPLITUDE := 0.03
 const HUM_MOD_SPEED_MIN := 0.5
 const HUM_MOD_SPEED_MAX := 1.0
+const DRAG_MIN_ZOOM := 1.4
+const DRAG_ZOOM_EPSILON := 0.01
 
 static var _hum_active_count := 0
 static var _hum_waiters: Array = []
@@ -168,7 +170,18 @@ func merg_obj(other_merge_obj):
 func _on_timer_timeout() -> void:
 	Globals.honey_points_update(update_from_bee)
 	
+func _get_camera_zoom() -> float:
+	var camera := get_viewport().get_camera_2d()
+	if camera == null:
+		return 1.0
+	return maxf(camera.zoom.x, camera.zoom.y)
+
+func _can_start_drag() -> bool:
+	return _get_camera_zoom() > DRAG_MIN_ZOOM + DRAG_ZOOM_EPSILON
+
 func _on_button_button_down() -> void:
+	if not _can_start_drag():
+		return
 	z_index = 1
 	is_dragging = true
 	offset = get_global_mouse_position() - global_position
