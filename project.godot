@@ -18,10 +18,6 @@ config/name="Beehive"
 run/main_scene="uid://d1le6jp6gedne"
 config/features=PackedStringArray("4.7", "Mobile")
 
-[audio]
-
-buses/default_bus_layout="res://default_bus_layout.tres"
-
 [autoload]
 
 EventBus="*res://globals/EventBus.gd"

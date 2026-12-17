@@ -44,10 +44,12 @@ func _on_shop_beehive_beehive_spawn() -> void:
 		add_child(beehive)
 		Globals.beehive_update(beehive_update)
 		Globals.select_hive(beehive)
+		EventBus.buy_hive_sound_requested.emit()
 	elif Globals.beehive != Globals.max_beehive:
 		var beehive = beehive_scene.instantiate()
 		add_child(beehive)
 		Globals.beehive_update(beehive_update)
 		Globals.select_hive(beehive)
+		EventBus.buy_hive_sound_requested.emit()
 
 		

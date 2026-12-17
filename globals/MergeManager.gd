@@ -148,6 +148,9 @@ func merge_bees(bee_a, bee_b) -> bool:
 	var spawn_pos: Vector2 = (bee_a.global_position + bee_b.global_position) * 0.5
 	var target_hive = bee_a.hive if bee_a.hive != null else bee_b.hive
 	
+	if not is_merging_all:
+		EventBus.merge_sound_requested.emit(level)
+	
 	await play_merge_animation(bee_a, bee_b, spawn_pos)
 	
 	if not is_instance_valid(bee_a) or not is_instance_valid(bee_b):
@@ -194,6 +197,10 @@ func _run_merge_all(hives) -> void:
 	
 	var plan := get_merge_plan(hives)
 	var pairs: Array = plan["pairs"]
+	if pairs.is_empty():
+		return
+	EventBus.merge_all_sound_requested.emit()
+	var merged_index := 0
 	for i in range(pairs.size()):
 		var pair = pairs[i]
 		pairs[i] = null
@@ -223,5 +230,7 @@ func _run_merge_all(hives) -> void:
 		hive = null
 		if not merged:
 			continue
+		EventBus.merge_all_pair_sound_requested.emit(merged_index)
+		merged_index += 1
 		if i < pairs.size() - 1:
 			await get_tree().create_timer(MERGE_ALL_DELAY).timeout

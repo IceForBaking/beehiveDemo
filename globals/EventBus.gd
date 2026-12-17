@@ -6,3 +6,14 @@ signal bee_changed(bee_point: int)
 signal beehive_changed(beehive_point: int)
 signal hive_selected(hive)
 signal hive_cells_changed(used_cells: int, capacity: int)
+signal tap_sound_requested
+signal sell_sound_requested
+signal buy_bee_sound_requested
+signal buy_hive_sound_requested
+signal upgrade_sound_requested(old_level: int)
+signal merge_sound_requested(level: int)
+signal merge_all_sound_requested
+signal merge_all_pair_sound_requested(pair_index: int)
+signal panel_sound_requested(open: bool)
+signal error_sound_requested
+signal hover_sound_requested

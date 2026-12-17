@@ -338,9 +338,13 @@ func _on_hover():
 
 	is_hovered = true
 
+	if Engine.is_editor_hint():
+		return
+
 	if disabled or is_holding:
 		return
 
+	EventBus.hover_sound_requested.emit()
 	_animate(hover_scale)
 	_play_shine()
 

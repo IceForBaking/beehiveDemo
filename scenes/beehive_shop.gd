@@ -36,6 +36,7 @@ func _on_buy_bee_button_pressed() -> void:
 	Globals.coins_update(coins_reset)
 	Globals.bee_update(bee_update, 1)
 	spawn_point_updater(hive)
+	EventBus.buy_bee_sound_requested.emit()
 	update_buy_bee_button()
 
 func update_buy_bee_button() -> void:
@@ -60,6 +61,9 @@ func _on_sell_honey_button_pressed() -> void:
 		coins_update = Globals.honey_points / 10
 		Globals.honey_points_update(honey_seller)
 		Globals.coins_update(coins_update)
+		EventBus.sell_sound_requested.emit()
+	else:
+		EventBus.error_sound_requested.emit()
 
 		
 

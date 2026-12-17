@@ -60,6 +60,7 @@ func _on_gui_input(event: InputEvent) -> void:
 		if event.button_mask == MOUSE_BUTTON_LEFT and event.is_pressed():
 			Globals.select_hive(self)
 			Globals.honey_points_update(bee_points_updater)
+			EventBus.tap_sound_requested.emit()
 			honey_spawn(get_local_mouse_position())
 			await get_tree().create_timer(0.2).timeout
 			animation_player.play("drag")

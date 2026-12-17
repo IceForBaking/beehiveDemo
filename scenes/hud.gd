@@ -54,6 +54,7 @@ func _ready() -> void:
 	panel_toggle_button.pressed.connect(_on_panel_close_pressed)
 	panel_title_label.pressed.connect(_on_panel_close_pressed)
 	panel_tab_button.pressed.connect(_on_panel_tab_pressed)
+	panel_tab_button.mouse_entered.connect(_on_panel_tab_hover)
 	panel_body_clip.custom_minimum_size.y = panel_body.get_combined_minimum_size().y
 	set_panel_open(false, false)
 	_sync_hum_volume_to_zoom(false)
@@ -68,10 +69,16 @@ func _on_panel_close_pressed() -> void:
 	if is_panel_open:
 		set_panel_open(false)
 
+func _on_panel_tab_hover() -> void:
+	EventBus.hover_sound_requested.emit()
+
 func set_panel_open(open: bool, animate: bool = true) -> void:
+	var was_open := is_panel_open
 	is_panel_open = open
 	panel_tab_button.text = PANEL_TAB_ARROW_OPEN if open else PANEL_TAB_ARROW_CLOSED
 	panel_tab_button.tooltip_text = "Закрыть панель" if open else "Открыть панель"
+	if animate and was_open != open:
+		EventBus.panel_sound_requested.emit(open)
 	var target_left := -(PANEL_WIDTH + PANEL_RIGHT_MARGIN) if open else 0.0
 	var target_right := -PANEL_RIGHT_MARGIN if open else PANEL_WIDTH
 	if panel_tween and panel_tween.is_running():
@@ -86,7 +93,13 @@ func set_panel_open(open: bool, animate: bool = true) -> void:
 	panel_tween.tween_property(honey_shop, "offset_right", target_right, PANEL_SLIDE_DURATION)
 
 func _on_upgrade_hive_pressed() -> void:
-	Globals.upgrade_hive(Globals.selected_hive)
+	var hive = Globals.selected_hive
+	if hive == null:
+		return
+	var old_level: int = hive.level
+	Globals.upgrade_hive(hive)
+	if hive.level > old_level:
+		EventBus.upgrade_sound_requested.emit(old_level)
 
 func _on_merge_all_pressed() -> void:
 	if MergeManager.is_merging_all:

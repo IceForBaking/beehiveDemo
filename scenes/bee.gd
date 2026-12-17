@@ -183,6 +183,9 @@ func _on_button_button_up() -> void:
 func _on_area_entered(area: Area2D) -> void:
 	if is_merging or MergeManager.is_merging_all:
 		return
+	if area.is_in_group("merge") and area.level == level and level < MergeManager.max_level and not area.is_merging and Globals.coins < merge_purchase:
+		EventBus.error_sound_requested.emit()
+		return
 	if area.is_in_group("merge") and Globals.coins >= merge_purchase and level < MergeManager.max_level:
 		if area.is_merging:
 			return
