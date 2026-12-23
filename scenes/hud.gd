@@ -19,6 +19,10 @@ const HUM_ZOOM_MAX := 2.0
 const HUM_MIN_DB := -15.0
 const HUM_MAX_DB := -4.0
 const HUM_FADE_DURATION := 0.2
+const PAN_LIMIT_WORLD := 200.0
+const CAMERA_LIMIT_BOTTOM_MIN := 651.0
+
+@onready var world_background: TextureRect = $TextureRect
 
 @onready var bee_level_labels: Array[Label] = [
 	$HoneyShop/ColorRect/VBoxContainer/PanelBodyClip/PanelBody/ContentBlock/HBoxContainer/BeeCounterLabel,
@@ -38,10 +42,14 @@ const HUM_FADE_DURATION := 0.2
 @onready var panel_body_clip: Control = %PanelBodyClip
 @onready var panel_body: VBoxContainer = %PanelBody
 @onready var honey_shop: HBoxContainer = $HoneyShop
+@onready var data_int: VBoxContainer = $BeehiveUI/DataInt
+@onready var dev_cont: HBoxContainer = $DevCont
 
 var panel_tween: Tween
 var hum_tween: Tween
 var is_panel_open := false
+var _is_panning := false
+var _pan_origin_center := Vector2.ZERO
 
 func _ready() -> void:
 	EventBus.honey_changed.connect(honey_update)
@@ -62,6 +70,8 @@ func _ready() -> void:
 	
 	bee_update(Globals.current_bee)
 	hive_selected_update(Globals.selected_hive)
+	_clamp_camera_to_world(false)
+	_pan_origin_center = camera.global_position
 
 func _on_panel_tab_pressed() -> void:
 	set_panel_open(not is_panel_open)
@@ -159,11 +169,22 @@ func update_selected_hive_counts() -> void:
 	for i in bee_level_labels.size():
 		bee_level_labels[i].text = "× %d" % counts.get(i + 1, 0)
 
+func _process(_delta: float) -> void:
+	_clamp_camera_to_world()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_is_panning = false
+
 func _input(event: InputEvent) -> void:
-	
 	if event is InputEventMouseButton:
-		if event.button_index == 4 and camera.zoom < Vector2(2.0, 2.0):
+		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			_try_clear_hive_selection()
+		elif event.button_index == MOUSE_BUTTON_MIDDLE:
+			_is_panning = event.pressed
+		elif event.button_index == 4 and camera.zoom < Vector2(2.0, 2.0):
 			camera.zoom += Vector2(0.1, 0.1)
+			_clamp_camera_to_world()
 			_sync_hum_volume_to_zoom()
 			
 			if camera.zoom >= Vector2(1.4, 1.4):
@@ -172,7 +193,84 @@ func _input(event: InputEvent) -> void:
 		elif event.button_index == 5 and camera.zoom > Vector2(1.0, 1.0):
 			camera.zoom -= Vector2(0.1, 0.1)
 			Globals.bee_speed  = randf_range(1.2, 2.0)
+			_clamp_camera_to_world()
 			_sync_hum_volume_to_zoom()
+	elif event is InputEventMouseMotion and _is_panning:
+		if event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
+			var world_delta: Vector2 = event.relative / camera.zoom
+			camera.position -= world_delta
+			_clamp_camera_to_world()
+		else:
+			_is_panning = false
+
+func _get_world_bounds() -> Rect2:
+	var bounds := world_background.get_global_rect()
+	if bounds.size.x <= 0.0 or bounds.size.y <= 0.0:
+		bounds = get_viewport().get_visible_rect()
+	return bounds
+
+func _sync_camera_limits(bounds: Rect2) -> void:
+	camera.limit_left = int(floor(bounds.position.x))
+	camera.limit_top = int(floor(bounds.position.y))
+	camera.limit_right = int(ceil(bounds.end.x))
+	camera.limit_bottom = int(max(CAMERA_LIMIT_BOTTOM_MIN, ceil(bounds.end.y)))
+
+func _clamp_camera_to_world(apply_pan_limit: bool = true) -> void:
+	var bounds := _get_world_bounds()
+	if bounds.size.x <= 0.0 or bounds.size.y <= 0.0:
+		return
+	_sync_camera_limits(bounds)
+	var half_view: Vector2 = get_viewport().get_visible_rect().size * 0.5 / camera.zoom
+	var world_min: Vector2 = bounds.position + half_view
+	var world_max: Vector2 = bounds.end - half_view
+	if world_min.x > world_max.x:
+		var center_x := bounds.get_center().x
+		world_min.x = center_x
+		world_max.x = center_x
+	if world_min.y > world_max.y:
+		var center_y := bounds.get_center().y
+		world_min.y = center_y
+		world_max.y = center_y
+	var min_center := world_min
+	var max_center := world_max
+	if apply_pan_limit:
+		var pan_limit := Vector2(PAN_LIMIT_WORLD, PAN_LIMIT_WORLD)
+		var pan_min: Vector2 = _pan_origin_center - pan_limit
+		var pan_max: Vector2 = _pan_origin_center + pan_limit
+		min_center = Vector2(maxf(world_min.x, pan_min.x), maxf(world_min.y, pan_min.y))
+		max_center = Vector2(minf(world_max.x, pan_max.x), minf(world_max.y, pan_max.y))
+		if min_center.x > max_center.x:
+			var fixed_x := clampf(_pan_origin_center.x, world_min.x, world_max.x)
+			min_center.x = fixed_x
+			max_center.x = fixed_x
+		if min_center.y > max_center.y:
+			var fixed_y := clampf(_pan_origin_center.y, world_min.y, world_max.y)
+			min_center.y = fixed_y
+			max_center.y = fixed_y
+	var current_center := camera.global_position
+	var clamped_center := current_center.clamp(min_center, max_center)
+	if not clamped_center.is_equal_approx(current_center):
+		camera.position += clamped_center - current_center
+
+func _try_clear_hive_selection() -> void:
+	if Globals.selected_hive == null:
+		return
+	if _is_pointer_over_ui_or_entity():
+		return
+	Globals.select_hive(null)
+
+func _is_pointer_over_ui_or_entity() -> bool:
+	var hovered := get_viewport().gui_get_hovered_control()
+	if hovered == null:
+		return false
+	var node: Node = hovered
+	while node != null:
+		if node is BaseButton:
+			return true
+		if node == honey_shop or node == beehive_shop or node == data_int or node == dev_cont:
+			return true
+		node = node.get_parent()
+	return false
 
 func _get_hum_target_db() -> float:
 	var zoom_x := clampf(camera.zoom.x, HUM_ZOOM_MIN, HUM_ZOOM_MAX)

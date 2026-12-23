@@ -17,6 +17,13 @@ enum BeeState {
 
 const SLEEP_FLY_DURATION := 0.7
 const SLEEP_FADE_DURATION := 0.2
+const SLEEP_TURN_DURATION := 0.2
+const SPAWN_ELLIPSE_RADIUS_X_MIN := 60.0
+const SPAWN_ELLIPSE_RADIUS_X_MAX := 90.0
+const SPAWN_ELLIPSE_RADIUS_Y_MIN := 40.0
+const SPAWN_ELLIPSE_RADIUS_Y_MAX := 60.0
+const SPAWN_Y_OFFSET_MIN := -60.0
+const SPAWN_Y_OFFSET_MAX := 20.0
 const WAKE_FLY_DURATION := 0.6
 const WAKE_FADE_DURATION := 0.2
 
@@ -30,6 +37,7 @@ var _state: int = BeeState.AWAKE
 var _state_tween: Tween
 var _sleep_threshold := 0.5
 var _wake_threshold := 0.0
+var _spawn_position_set := false
 
 var time := 0.0
 var speed := randf_range(1.2, 2.0)  
@@ -103,6 +111,28 @@ func _get_hive_entrance() -> Vector2:
 		return hive.global_position
 	return global_position
 
+static func get_hive_spawn_position(target_hive) -> Vector2:
+	if target_hive == null or not is_instance_valid(target_hive):
+		return Vector2.ZERO
+	var hive_size := Vector2(120.0, 135.0)
+	if target_hive is Control:
+		var target_size: Vector2 = target_hive.size
+		if target_size.x > 0.0 and target_size.y > 0.0:
+			hive_size = target_size
+	var hive_center: Vector2 = target_hive.global_position + hive_size * 0.5
+	var radius_x := randf_range(SPAWN_ELLIPSE_RADIUS_X_MIN, SPAWN_ELLIPSE_RADIUS_X_MAX)
+	var radius_y := randf_range(SPAWN_ELLIPSE_RADIUS_Y_MIN, SPAWN_ELLIPSE_RADIUS_Y_MAX)
+	var angle := randf_range(0.0, TAU)
+	var radius_scale := sqrt(randf())
+	var offset := Vector2(cos(angle) * radius_x, sin(angle) * radius_y) * radius_scale
+	offset.y += randf_range(SPAWN_Y_OFFSET_MIN, SPAWN_Y_OFFSET_MAX)
+	return hive_center + offset
+
+func place_at_spawn(world_pos: Vector2) -> void:
+	global_position = world_pos
+	center = position
+	_spawn_position_set = true
+
 func _get_flight_position() -> Vector2:
 	var x = a_size * sin(time)
 	var y = b_size * sin(time) * cos(time)
@@ -156,6 +186,8 @@ func go_to_sleep() -> void:
 		return
 	if is_merging:
 		return
+	if not _spawn_position_set and hive != null and is_instance_valid(hive):
+		place_at_spawn(get_hive_spawn_position(hive))
 	_state = BeeState.FLYING_TO_HIVE
 	_release_drag()
 	_stop_timer()
@@ -165,9 +197,16 @@ func go_to_sleep() -> void:
 	monitoring = false
 	monitorable = false
 	var entrance := _get_hive_entrance()
+	var direction := entrance - global_position
+	var start_rotation := rotation
 	_state_tween = create_tween()
 	_state_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	_state_tween.tween_property(self, "global_position", entrance, SLEEP_FLY_DURATION)
+	if direction.length_squared() > 0.0001:
+		_state_tween.parallel().tween_method(
+			_apply_sleep_rotation.bind(start_rotation, direction.angle()),
+			0.0, 1.0, SLEEP_TURN_DURATION
+		)
 	_state_tween.tween_property(self, "modulate:a", 0.0, SLEEP_FADE_DURATION)
 	await _state_tween.finished
 	if _state != BeeState.FLYING_TO_HIVE:
@@ -176,6 +215,9 @@ func go_to_sleep() -> void:
 	modulate.a = 0.0
 	visible = false
 	_state = BeeState.SLEEPING
+
+func _apply_sleep_rotation(t: float, start_angle: float, target_angle: float) -> void:
+	rotation = lerp_angle(start_angle, target_angle, t)
 
 func wake_up() -> void:
 	if Globals.is_night:
@@ -316,6 +358,7 @@ func _process(delta):
 		var x = a_size * sin(time)
 		var y = b_size * sin(time) * cos(time)
 		position = center + Vector2(x, y)
+		_spawn_position_set = true
 		
 		var dx = a_size * cos(time) * Globals.bee_speed
 		var dy = b_size * (cos(time)*cos(time) - sin(time)*sin(time)) * Globals.bee_speed

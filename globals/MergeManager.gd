@@ -32,12 +32,14 @@ func spawn_merge_obj(pos : Vector2, current_level : int):
 		var new_merge_obg = merge_obg[current_level].instantiate()
 		new_merge_obg.global_position = pos
 		
-		call_deferred("add_child_to_game", new_merge_obg)
+		call_deferred("add_child_to_game", new_merge_obg, pos)
 		return new_merge_obg
 	return null
 	
-func add_child_to_game(merge_obj_node):
+func add_child_to_game(merge_obj_node, spawn_pos: Vector2 = Vector2.INF):
 	get_tree().current_scene.add_child(merge_obj_node)
+	if spawn_pos != Vector2.INF and merge_obj_node.has_method("place_at_spawn"):
+		merge_obj_node.place_at_spawn(spawn_pos)
 
 func get_merge_cost(level: int) -> int:
 	if level >= max_level:
@@ -149,13 +151,16 @@ func merge_bees(bee_a, bee_b) -> bool:
 	if cost <= 0 or Globals.coins < cost:
 		return false
 	
-	var spawn_pos: Vector2 = (bee_a.global_position + bee_b.global_position) * 0.5
+	var merge_position: Vector2 = (bee_a.global_position + bee_b.global_position) * 0.5
 	var target_hive = bee_a.hive if bee_a.hive != null else bee_b.hive
+	var spawn_pos: Vector2 = merge_position
+	if target_hive != null and is_instance_valid(target_hive):
+		spawn_pos = Bee.get_hive_spawn_position(target_hive)
 	
 	if not is_merging_all:
 		EventBus.merge_sound_requested.emit(level)
 	
-	await play_merge_animation(bee_a, bee_b, spawn_pos)
+	await play_merge_animation(bee_a, bee_b, merge_position)
 	
 	if not is_instance_valid(bee_a) or not is_instance_valid(bee_b):
 		return false

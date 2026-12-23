@@ -11,10 +11,13 @@ var beehive_update := 1
 
 func bee_spawn(hive):
 	var bee = bee_scene.instantiate()
-	bee.center = spawn_point.global_position
 	bee.hive = hive
 	bee.bee_name = _generate_unique_bee_name(hive)
 	get_parent().add_child(bee)
+	if hive != null and is_instance_valid(hive):
+		bee.place_at_spawn(Bee.get_hive_spawn_position(hive))
+	else:
+		bee.place_at_spawn(spawn_point.global_position)
 	if hive != null:
 		hive.add_bee(bee)
 	return bee

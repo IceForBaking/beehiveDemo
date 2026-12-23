@@ -42,6 +42,11 @@ const MUSIC_NIGHT_LEVEL_DB := 18.5
 const MUSIC_SILENCE_DB := -60.0
 const MUSIC_CROSSFADE_DURATION := 2.5
 const NIGHT_MUSIC_PATH := "res://sounds/NIGHTTIME_AMBIENCE.wav"
+const GLOW_COLOR_DAY := Color(1.0, 0.80, 0.65, 1.0)
+const GLOW_COLOR_NIGHT := Color(0.70, 0.82, 1.0, 1.0)
+const GLOW_NIGHT_START := 0.42
+const GLOW_NIGHT_FULL := 0.50
+const GLOW_DAY_START := 0.90
 
 var _background_rect: TextureRect
 var _light_material: ShaderMaterial
@@ -183,6 +188,15 @@ func _get_night_factor(t: float) -> float:
 		return 1.0
 	return 1.0 - smoothstep(0.88, 1.0, t)
 
+func _get_glow_night_mix(t: float) -> float:
+	if t < GLOW_NIGHT_START:
+		return 0.0
+	if t < GLOW_NIGHT_FULL:
+		return smoothstep(GLOW_NIGHT_START, GLOW_NIGHT_FULL, t)
+	if t < GLOW_DAY_START:
+		return 1.0
+	return 1.0 - smoothstep(GLOW_DAY_START, 1.0, t)
+
 func _apply_day_night_visuals() -> void:
 	var t: float = Globals.day_time
 	var bg_tint := _sample_color(BG_TINT_KEYS, t)
@@ -191,9 +205,13 @@ func _apply_day_night_visuals() -> void:
 		_background_rect.modulate = bg_tint
 	var world_tint := bg_tint.lerp(Color.WHITE, WORLD_TINT_WHITEN)
 	var hive_alpha := lerpf(1.0, HIVE_NIGHT_ALPHA, night_factor)
+	var glow_color := GLOW_COLOR_DAY.lerp(GLOW_COLOR_NIGHT, _get_glow_night_mix(t))
 	for hive in get_tree().get_nodes_in_group("beehive"):
 		if hive != null and is_instance_valid(hive) and hive is CanvasItem:
 			hive.self_modulate = Color(world_tint.r, world_tint.g, world_tint.b, hive_alpha)
+			var selection_glow := hive.get_node_or_null("SelectionGlow")
+			if selection_glow != null and selection_glow.material is ShaderMaterial:
+				(selection_glow.material as ShaderMaterial).set_shader_parameter("glow_color", glow_color)
 	for bee in get_tree().get_nodes_in_group("merge"):
 		if bee != null and is_instance_valid(bee) and bee is CanvasItem:
 			bee.modulate = Color(world_tint.r, world_tint.g, world_tint.b, bee.modulate.a)
