@@ -5,9 +5,13 @@ const BEE_CELL_COST := {1: 1, 2: 1, 3: 2}
 const HIVE_CAPACITY := [10, 15, 22, 30]
 const HIVE_UPGRADE_COST := {1: 150, 2: 400, 3: 1000}
 
-const DAY_DURATION := 60.0
+const DAY_DURATION := 100.0
 const NIGHT_DURATION := 30.0
 const DAY_NIGHT_THRESHOLD := 0.5
+const EVENING_PHASE_START := 0.40
+const MORNING_PHASE_END := 0.07
+const SLEEP_THRESHOLD_MAX := 0.48
+const WAKE_THRESHOLD_MAX := 0.06
 
 var honey_points := 0
 var for_sell_honey := 10

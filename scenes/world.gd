@@ -35,12 +35,23 @@ const LIGHT_RAY2_DAY := 0.35
 const LIGHT_RAY2_NIGHT := 0.18
 const LIGHT_SPEED_DAY := 1.0
 const LIGHT_SPEED_NIGHT := 0.35
+const MUSIC_NIGHT_START := 0.42
+const MUSIC_DAY_START := 0.0
+const MUSIC_LEVEL_DB := -10.0
+const MUSIC_NIGHT_LEVEL_DB := 18.5
+const MUSIC_SILENCE_DB := -60.0
+const MUSIC_CROSSFADE_DURATION := 2.5
+const NIGHT_MUSIC_PATH := "res://sounds/NIGHTTIME_AMBIENCE.wav"
 
 var _background_rect: TextureRect
 var _light_material: ShaderMaterial
+var _night_music_player: AudioStreamPlayer
+var _is_night_music := false
+var _music_tween: Tween
 
 
 @onready var tap_sound_player: AudioStreamPlayer = $TapSoundPlayer
+@onready var day_music_player: AudioStreamPlayer = $AudioStreamPlayer
 @onready var tap_sound_player2: AudioStreamPlayer = $TapSoundPlayer2
 @onready var tap_sound_player3: AudioStreamPlayer = $TapSoundPlayer3
 @onready var sell_sound_player: AudioStreamPlayer = $SellSoundPlayer
@@ -75,10 +86,81 @@ func _ready() -> void:
 	if light_rect != null and light_rect.material is ShaderMaterial:
 		_light_material = light_rect.material.duplicate()
 		light_rect.material = _light_material
+	_setup_music()
 	_apply_day_night_visuals()
+
+func _setup_music() -> void:
+	if day_music_player != null:
+		day_music_player.stream = _make_looped_stream(day_music_player.stream)
+		day_music_player.volume_db = MUSIC_LEVEL_DB
+	_night_music_player = AudioStreamPlayer.new()
+	_night_music_player.name = "NightMusicPlayer"
+	_night_music_player.bus = &"Music"
+	_night_music_player.volume_db = MUSIC_SILENCE_DB
+	_night_music_player.stream = _make_looped_stream(load(NIGHT_MUSIC_PATH))
+	add_child(_night_music_player)
+	_is_night_music = _is_night_music_time(Globals.day_time)
+	if _is_night_music:
+		if day_music_player != null:
+			day_music_player.stop()
+			day_music_player.volume_db = MUSIC_SILENCE_DB
+		_night_music_player.volume_db = MUSIC_NIGHT_LEVEL_DB
+		if _night_music_player.stream != null:
+			_night_music_player.play()
+	else:
+		_night_music_player.stop()
+		if day_music_player != null and not day_music_player.playing and day_music_player.stream != null:
+			day_music_player.play()
+
+func _make_looped_stream(source: AudioStream) -> AudioStream:
+	if source == null:
+		return null
+	var stream := source.duplicate()
+	if stream is AudioStreamWAV:
+		var wav := stream as AudioStreamWAV
+		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		wav.loop_begin = 0
+		wav.loop_end = int(round(wav.get_length() * maxi(wav.mix_rate, 1)))
+	elif stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	elif stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = true
+	return stream
+
+func _is_night_music_time(t: float) -> bool:
+	return t >= MUSIC_NIGHT_START or t < MUSIC_DAY_START
+
+func _update_music_mode() -> void:
+	var want_night := _is_night_music_time(Globals.day_time)
+	if want_night == _is_night_music:
+		return
+	_is_night_music = want_night
+	_start_music_crossfade(want_night)
+
+func _start_music_crossfade(to_night: bool) -> void:
+	if _music_tween != null and _music_tween.is_valid():
+		_music_tween.kill()
+	var incoming: AudioStreamPlayer = _night_music_player if to_night else day_music_player
+	var outgoing: AudioStreamPlayer = day_music_player if to_night else _night_music_player
+	if incoming == null or outgoing == null or incoming.stream == null:
+		return
+	if not incoming.playing:
+		incoming.play()
+	var incoming_target_db := MUSIC_NIGHT_LEVEL_DB if to_night else MUSIC_LEVEL_DB
+	_music_tween = create_tween()
+	_music_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_music_tween.set_parallel(true)
+	_music_tween.tween_property(incoming, "volume_db", incoming_target_db, MUSIC_CROSSFADE_DURATION)
+	_music_tween.tween_property(outgoing, "volume_db", MUSIC_SILENCE_DB, MUSIC_CROSSFADE_DURATION)
+	_music_tween.chain().tween_callback(_finish_music_crossfade.bind(outgoing))
+
+func _finish_music_crossfade(player: AudioStreamPlayer) -> void:
+	if player != null and is_instance_valid(player):
+		player.stop()
 
 func _process(_delta: float) -> void:
 	_apply_day_night_visuals()
+	_update_music_mode()
 
 func _sample_color(keys: Array, t: float) -> Color:
 	for i in range(keys.size() - 1):

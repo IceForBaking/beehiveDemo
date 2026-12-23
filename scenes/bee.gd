@@ -28,6 +28,8 @@ var tooltip: Label = null
 var tooltip_hovered := false
 var _state: int = BeeState.AWAKE
 var _state_tween: Tween
+var _sleep_threshold := 0.5
+var _wake_threshold := 0.0
 
 var time := 0.0
 var speed := randf_range(1.2, 2.0)  
@@ -59,6 +61,8 @@ var _mod_time := 0.0
 var _hum_active_self := false
 
 func _ready() -> void:
+	_sleep_threshold = randf_range(Globals.EVENING_PHASE_START, Globals.SLEEP_THRESHOLD_MAX)
+	_wake_threshold = randf_range(0.0, Globals.WAKE_THRESHOLD_MAX)
 	tooltip = get_node_or_null("Tooltip")
 	var button = get_node_or_null("Button")
 	if button != null:
@@ -73,8 +77,21 @@ func _ready() -> void:
 func _on_day_night_changed(is_night: bool) -> void:
 	if is_night:
 		go_to_sleep()
-	else:
-		wake_up()
+
+func _update_sleep_cycle() -> void:
+	if _state == BeeState.AWAKE:
+		if is_merging:
+			return
+		if Globals.is_night or Globals.day_time >= _sleep_threshold:
+			go_to_sleep()
+	elif _state == BeeState.SLEEPING:
+		if Globals.is_night:
+			return
+		var t: float = Globals.day_time
+		if t >= Globals.EVENING_PHASE_START:
+			return
+		if t >= _wake_threshold or t >= Globals.MORNING_PHASE_END:
+			wake_up()
 
 func is_awake() -> bool:
 	return _state == BeeState.AWAKE and not Globals.is_night
@@ -281,6 +298,7 @@ func _on_button_mouse_exited() -> void:
 	_hide_tooltip()
 
 func _process(delta):
+	_update_sleep_cycle()
 	if _state != BeeState.AWAKE:
 		return
 	if is_merging:

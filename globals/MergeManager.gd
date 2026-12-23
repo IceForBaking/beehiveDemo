@@ -63,7 +63,7 @@ func get_merge_plan(hives) -> Dictionary:
 				continue
 			var bees_at_level: Array = []
 			for bee in hive.bees:
-				if is_instance_valid(bee) and bee.level == level and not bee.is_merging:
+				if is_instance_valid(bee) and bee.level == level and not bee.is_merging and bee.is_awake():
 					bees_at_level.append(bee)
 			
 			var i := 0
@@ -132,6 +132,8 @@ func merge_bees(bee_a, bee_b) -> bool:
 	if Globals.is_night:
 		return false
 	if not is_instance_valid(bee_a) or not is_instance_valid(bee_b):
+		return false
+	if not bee_a.is_awake() or not bee_b.is_awake():
 		return false
 	if bee_a == bee_b:
 		return false

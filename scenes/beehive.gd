@@ -188,7 +188,7 @@ func get_entrance_position() -> Vector2:
 	var hive_size := size
 	if hive_size.x <= 0.0 or hive_size.y <= 0.0:
 		hive_size = Vector2(120.0, 135.0)
-	return global_position + Vector2(hive_size.x * 0.5, hive_size.y * 0.82)
+	return global_position + Vector2(hive_size.x * 0.5, hive_size.y * 0.907)
 
 func upgrade_hive() -> void:
 	Globals.upgrade_hive(self)
