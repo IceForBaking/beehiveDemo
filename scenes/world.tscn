@@ -20,17 +20,17 @@
 [ext_resource type="Texture2D" uid="uid://dxwrmm50c1413" path="res://assets/Bee.png" id="16_pm21f"]
 [ext_resource type="Texture2D" uid="uid://8e7jj81knjnl" path="res://assets/Bee3.png" id="17_2lf6f"]
 [ext_resource type="Texture2D" uid="uid://cre40o2j2owlf" path="res://assets/Beehive.png" id="18_bhv1"]
-[ext_resource type="AudioStream" uid="uid://cgnvk2dvw2dfr" path="res://sounds/Sounds/Clicked_In.wav" id="19_clickedin"]
-[ext_resource type="AudioStream" uid="uid://cm6ao6f03u2y1" path="res://sounds/Sounds/Sell.wav" id="20_sell"]
-[ext_resource type="AudioStream" uid="uid://bcyq3pehg8mbl" path="res://sounds/Sounds/Button_Pressed.wav" id="21_buttonpressed"]
-[ext_resource type="AudioStream" uid="uid://i61s6uhw73ty" path="res://sounds/Sounds/Menu_Close.wav" id="22_menuclose"]
-[ext_resource type="AudioStream" uid="uid://d0h5dwqy1vf0o" path="res://sounds/Sounds/Menu_Open.wav" id="23_menuopen"]
-[ext_resource type="AudioStream" uid="uid://dvj78yswu2ssp" path="res://sounds/Sounds/Unlock.wav" id="24_unlock"]
-[ext_resource type="AudioStream" uid="uid://bdsrnldd7ymfj" path="res://sounds/Sounds/Purchase.wav" id="25_purchase"]
-[ext_resource type="AudioStream" uid="uid://du5cxybu2l63j" path="res://sounds/Sounds/Warning.wav" id="26_warning"]
-[ext_resource type="AudioStream" uid="uid://0xl7mool5vdm" path="res://sounds/Sounds/Highlight.wav" id="27_highlight"]
-[ext_resource type="AudioStream" uid="uid://b7w0ypwq1g41v" path="res://sounds/Sounds/Clicked_Out.wav" id="28_clickedout"]
-[ext_resource type="AudioStream" uid="uid://4ym1cjb6dtqf" path="res://sounds/Sounds/Dialogue_Blip.wav" id="29_dialogueblip"]
+[ext_resource type="AudioStream" uid="uid://cgnvk2dvw2dfr" path="res://sounds/Clicked_In.wav" id="19_clickedin"]
+[ext_resource type="AudioStream" uid="uid://cm6ao6f03u2y1" path="res://sounds/Sell.wav" id="20_sell"]
+[ext_resource type="AudioStream" uid="uid://bcyq3pehg8mbl" path="res://sounds/Button_Pressed.wav" id="21_buttonpressed"]
+[ext_resource type="AudioStream" uid="uid://i61s6uhw73ty" path="res://sounds/Menu_Close.wav" id="22_menuclose"]
+[ext_resource type="AudioStream" uid="uid://d0h5dwqy1vf0o" path="res://sounds/Menu_Open.wav" id="23_menuopen"]
+[ext_resource type="AudioStream" uid="uid://dvj78yswu2ssp" path="res://sounds/Unlock.wav" id="24_unlock"]
+[ext_resource type="AudioStream" uid="uid://bdsrnldd7ymfj" path="res://sounds/Purchase.wav" id="25_purchase"]
+[ext_resource type="AudioStream" uid="uid://du5cxybu2l63j" path="res://sounds/Warning.wav" id="26_warning"]
+[ext_resource type="AudioStream" uid="uid://0xl7mool5vdm" path="res://sounds/Highlight.wav" id="27_highlight"]
+[ext_resource type="AudioStream" uid="uid://b7w0ypwq1g41v" path="res://sounds/Clicked_Out.wav" id="28_clickedout"]
+[ext_resource type="AudioStream" uid="uid://4ym1cjb6dtqf" path="res://sounds/Dialogue_Blip.wav" id="29_dialogueblip"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_k0juu"]
 shader = ExtResource("2_4wyf3")
@@ -56,7 +56,7 @@ shader_parameter/seed = 8.155
 
 [sub_resource type="SphereMesh" id="SphereMesh_w7kh3"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_2lf6f"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_e75v4"]
 content_margin_left = 9.0
 content_margin_top = 3.0
 content_margin_right = 9.0
@@ -75,7 +75,7 @@ shadow_color = Color(0.18, 0.15, 0.1, 0.2)
 shadow_size = 4
 shadow_offset = Vector2(0, 2)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7iits"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8u370"]
 content_margin_left = 9.0
 content_margin_top = 3.0
 content_margin_right = 9.0
@@ -98,7 +98,7 @@ shadow_offset = Vector2(0, 2)
 atlas = ExtResource("8_7r4gi")
 region = Rect2(97, 2, 14, 14)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_oo54l"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rga7q"]
 content_margin_left = 9.0
 content_margin_top = 3.0
 content_margin_right = 9.0
@@ -117,7 +117,7 @@ shadow_color = Color(0.18, 0.15, 0.1, 0.2)
 shadow_size = 4
 shadow_offset = Vector2(0, 2)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ts3gi"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6oujy"]
 content_margin_left = 9.0
 content_margin_top = 3.0
 content_margin_right = 9.0
@@ -618,7 +618,7 @@ theme_override_constants/separation = 20
 [node name="HoneyContainer" type="PanelContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=1720834108]
 custom_minimum_size = Vector2(100, 50)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_2lf6f")
+theme_override_styles/panel = SubResource("StyleBoxFlat_e75v4")
 script = ExtResource("8_7t5mc")
 
 [node name="HBoxContainer" type="HBoxContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer/HoneyContainer" unique_id=81632145]
@@ -641,7 +641,7 @@ text = "0"
 [node name="Coin\'sContainer" type="PanelContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=1489776925]
 custom_minimum_size = Vector2(100, 50)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_7iits")
+theme_override_styles/panel = SubResource("StyleBoxFlat_8u370")
 script = ExtResource("8_7t5mc")
 
 [node name="HBoxContainer" type="HBoxContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer/Coin\'sContainer" unique_id=1681115851]
@@ -665,7 +665,7 @@ text = "0"
 [node name="Bee\'sContainer" type="PanelContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=464260007]
 custom_minimum_size = Vector2(100, 50)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_oo54l")
+theme_override_styles/panel = SubResource("StyleBoxFlat_rga7q")
 script = ExtResource("8_7t5mc")
 
 [node name="HBoxContainer" type="HBoxContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer/Bee\'sContainer" unique_id=1694061276]
@@ -689,7 +689,7 @@ text = "0"
 [node name="Bee\'sContainer2" type="PanelContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer" unique_id=1009426368]
 custom_minimum_size = Vector2(100, 50)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_ts3gi")
+theme_override_styles/panel = SubResource("StyleBoxFlat_6oujy")
 script = ExtResource("8_7t5mc")
 
 [node name="HBoxContainer" type="HBoxContainer" parent="HUD/BeehiveUI/DataInt/HBoxContainer/Bee\'sContainer2" unique_id=1455874593]
@@ -844,6 +844,7 @@ unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
+grow_horizontal = 2
 theme_override_constants/separation = 16
 
 [node name="LevelBlock" type="VBoxContainer" parent="HUD/HoneyShop/ColorRect/VBoxContainer/PanelBodyClip/PanelBody" unique_id=829276185]
@@ -1076,74 +1077,74 @@ script = ExtResource("15_dss4m")
 
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1412169842]
 stream = ExtResource("14_o8fc1")
-bus = &"Music"
 volume_db = -10.0
 autoplay = true
+bus = &"Music"
 
-[node name="TapSoundPlayer" type="AudioStreamPlayer" parent="."]
+[node name="TapSoundPlayer" type="AudioStreamPlayer" parent="." unique_id=1623486822]
 stream = ExtResource("19_clickedin")
-bus = &"SFX"
 volume_db = -13.0
+bus = &"SFX"
 
-[node name="TapSoundPlayer2" type="AudioStreamPlayer" parent="."]
+[node name="TapSoundPlayer2" type="AudioStreamPlayer" parent="." unique_id=461843551]
 stream = ExtResource("28_clickedout")
-bus = &"SFX"
 volume_db = -13.0
+bus = &"SFX"
 
-[node name="TapSoundPlayer3" type="AudioStreamPlayer" parent="."]
+[node name="TapSoundPlayer3" type="AudioStreamPlayer" parent="." unique_id=388622550]
 stream = ExtResource("29_dialogueblip")
-bus = &"SFX"
 volume_db = -13.0
+bus = &"SFX"
 
-[node name="SellSoundPlayer" type="AudioStreamPlayer" parent="."]
+[node name="SellSoundPlayer" type="AudioStreamPlayer" parent="." unique_id=1193827402]
 stream = ExtResource("20_sell")
-bus = &"SFX"
 volume_db = -8.0
+bus = &"SFX"
 
-[node name="MergeSwooshPlayer" type="AudioStreamPlayer" parent="."]
+[node name="MergeSwooshPlayer" type="AudioStreamPlayer" parent="." unique_id=521832724]
 stream = ExtResource("22_menuclose")
-bus = &"SFX"
 volume_db = -8.0
-
-[node name="MergePopPlayer" type="AudioStreamPlayer" parent="."]
-stream = ExtResource("21_buttonpressed")
 bus = &"SFX"
+
+[node name="MergePopPlayer" type="AudioStreamPlayer" parent="." unique_id=2089372931]
+stream = ExtResource("21_buttonpressed")
 volume_db = -6.0
+bus = &"SFX"
 
-[node name="BuyBeeSoundPlayer" type="AudioStreamPlayer" parent="."]
+[node name="BuyBeeSoundPlayer" type="AudioStreamPlayer" parent="." unique_id=473493242]
 stream = ExtResource("21_buttonpressed")
-bus = &"UI"
 volume_db = -9.0
+bus = &"UI"
 
-[node name="BuyHiveSoundPlayer" type="AudioStreamPlayer" parent="."]
+[node name="BuyHiveSoundPlayer" type="AudioStreamPlayer" parent="." unique_id=618594913]
 stream = ExtResource("25_purchase")
-bus = &"UI"
 volume_db = -13.0
+bus = &"UI"
 
-[node name="UpgradeHiveSoundPlayer" type="AudioStreamPlayer" parent="."]
+[node name="UpgradeHiveSoundPlayer" type="AudioStreamPlayer" parent="." unique_id=720116042]
 stream = ExtResource("24_unlock")
-bus = &"UI"
 volume_db = -7.0
+bus = &"UI"
 
-[node name="PanelOpenSoundPlayer" type="AudioStreamPlayer" parent="."]
+[node name="PanelOpenSoundPlayer" type="AudioStreamPlayer" parent="." unique_id=2129662325]
 stream = ExtResource("23_menuopen")
-bus = &"UI"
 volume_db = -15.0
+bus = &"UI"
 
-[node name="PanelCloseSoundPlayer" type="AudioStreamPlayer" parent="."]
+[node name="PanelCloseSoundPlayer" type="AudioStreamPlayer" parent="." unique_id=410395348]
 stream = ExtResource("22_menuclose")
-bus = &"UI"
 volume_db = -15.0
+bus = &"UI"
 
-[node name="ErrorSoundPlayer" type="AudioStreamPlayer" parent="."]
+[node name="ErrorSoundPlayer" type="AudioStreamPlayer" parent="." unique_id=1235251284]
 stream = ExtResource("26_warning")
-bus = &"UI"
 volume_db = -14.0
-
-[node name="HoverSoundPlayer" type="AudioStreamPlayer" parent="."]
-stream = ExtResource("27_highlight")
 bus = &"UI"
+
+[node name="HoverSoundPlayer" type="AudioStreamPlayer" parent="." unique_id=1551385489]
+stream = ExtResource("27_highlight")
 volume_db = -24.0
+bus = &"UI"
 
 [connection signal="mouse_entered" from="HUD/BeehiveUI/PlaceContainer/ColorRect" to="HUD/BeehiveUI/PlaceContainer" method="_on_color_rect_mouse_entered"]
 [connection signal="mouse_exited" from="HUD/BeehiveUI/PlaceContainer/ColorRect" to="HUD/BeehiveUI/PlaceContainer" method="_on_color_rect_mouse_exited"]

@@ -17,3 +17,4 @@ signal merge_all_pair_sound_requested(pair_index: int)
 signal panel_sound_requested(open: bool)
 signal error_sound_requested
 signal hover_sound_requested
+signal day_night_changed(is_night: bool)

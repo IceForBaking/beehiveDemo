@@ -184,6 +184,12 @@ func remove_bee(bee) -> void:
 func can_add_bee(bee_level: int) -> bool:
 	return used_cells + Globals.bee_cell_cost(bee_level) <= capacity
 
+func get_entrance_position() -> Vector2:
+	var hive_size := size
+	if hive_size.x <= 0.0 or hive_size.y <= 0.0:
+		hive_size = Vector2(120.0, 135.0)
+	return global_position + Vector2(hive_size.x * 0.5, hive_size.y * 0.82)
+
 func upgrade_hive() -> void:
 	Globals.upgrade_hive(self)
 
@@ -217,6 +223,8 @@ func _on_gui_input(event: InputEvent) -> void:
 			Globals.select_hive(self)
 			if was_selected:
 				_hide_selection_glow()
+			if Globals.is_night:
+				return
 			Globals.honey_points_update(bee_points_updater)
 			EventBus.tap_sound_requested.emit()
 			honey_spawn(get_local_mouse_position())

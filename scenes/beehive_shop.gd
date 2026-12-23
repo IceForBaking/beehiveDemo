@@ -21,7 +21,6 @@ func _ready() -> void:
 
 func spawn_point_updater(hive):
 	spawn_point.position = Vector2(randf_range(0, beehive_container.size.x), randf_range(0, beehive_container.size.y))
-	print(spawn_point.position)
 	beehive_container.bee_spawn(hive)
 	
 func _on_buy_bee_button_pressed() -> void:

@@ -50,6 +50,7 @@ func _ready() -> void:
 	EventBus.beehive_changed.connect(beehive_update)
 	EventBus.hive_selected.connect(hive_selected_update)
 	EventBus.hive_cells_changed.connect(hive_cells_update)
+	EventBus.day_night_changed.connect(_on_day_night_changed)
 	merge_all_button.pressed.connect(_on_merge_all_pressed)
 	panel_toggle_button.pressed.connect(_on_panel_close_pressed)
 	panel_title_label.pressed.connect(_on_panel_close_pressed)
@@ -101,8 +102,11 @@ func _on_upgrade_hive_pressed() -> void:
 	if hive.level > old_level:
 		EventBus.upgrade_sound_requested.emit(old_level)
 
+func _on_day_night_changed(_is_night: bool) -> void:
+	update_merge_all_button()
+
 func _on_merge_all_pressed() -> void:
-	if MergeManager.is_merging_all:
+	if MergeManager.is_merging_all or Globals.is_night:
 		return
 	merge_all_button.disabled = true
 	await MergeManager.merge_all()
@@ -143,7 +147,7 @@ func update_merge_all_button() -> void:
 	var total_cost: int = plan["total_cost"]
 	merge_all_button.text = "Merge All"
 	merge_all_button.tooltip_text = "Стоимость: %d монет за %d пар (все ульи)" % [total_cost, pair_count]
-	merge_all_button.disabled = pair_count == 0 or MergeManager.is_merging_all
+	merge_all_button.disabled = pair_count == 0 or MergeManager.is_merging_all or Globals.is_night
 
 func update_selected_hive_counts() -> void:
 	var counts := {1: 0, 2: 0, 3: 0}

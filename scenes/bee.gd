@@ -1,11 +1,24 @@
 class_name Bee extends Area2D
 
 @onready var audio_stream_player: AudioStreamPlayer2D = $AudioStreamPlayer2D
+@onready var harvest_timer: Timer = $Timer
 
 @export var update_from_bee := 1
 @export var level : int = 1
 @export var merge_purchase : int = 1
 @export var center : Vector2 = Vector2()
+
+enum BeeState {
+	AWAKE,
+	FLYING_TO_HIVE,
+	SLEEPING,
+	WAKING,
+}
+
+const SLEEP_FLY_DURATION := 0.7
+const SLEEP_FADE_DURATION := 0.2
+const WAKE_FLY_DURATION := 0.6
+const WAKE_FADE_DURATION := 0.2
 
 var bee_name: String = ""
 var is_dragging = false
@@ -13,6 +26,8 @@ var is_merging = false
 var hive = null
 var tooltip: Label = null
 var tooltip_hovered := false
+var _state: int = BeeState.AWAKE
+var _state_tween: Tween
 
 var time := 0.0
 var speed := randf_range(1.2, 2.0)  
@@ -44,12 +59,134 @@ var _mod_time := 0.0
 var _hum_active_self := false
 
 func _ready() -> void:
-	_init_hum()
 	tooltip = get_node_or_null("Tooltip")
 	var button = get_node_or_null("Button")
 	if button != null:
 		button.mouse_entered.connect(_on_button_mouse_entered)
 		button.mouse_exited.connect(_on_button_mouse_exited)
+	EventBus.day_night_changed.connect(_on_day_night_changed)
+	if Globals.is_night:
+		_enter_sleep_immediately()
+	else:
+		_init_hum()
+
+func _on_day_night_changed(is_night: bool) -> void:
+	if is_night:
+		go_to_sleep()
+	else:
+		wake_up()
+
+func is_awake() -> bool:
+	return _state == BeeState.AWAKE and not Globals.is_night
+
+func _get_hive_entrance() -> Vector2:
+	if hive != null and is_instance_valid(hive):
+		if hive.has_method("get_entrance_position"):
+			return hive.get_entrance_position()
+		return hive.global_position
+	return global_position
+
+func _get_flight_position() -> Vector2:
+	var x = a_size * sin(time)
+	var y = b_size * sin(time) * cos(time)
+	return center + Vector2(x, y)
+
+func _set_button_disabled(disabled: bool) -> void:
+	var button = get_node_or_null("Button")
+	if button != null:
+		button.disabled = disabled
+
+func _stop_timer() -> void:
+	if harvest_timer != null:
+		harvest_timer.stop()
+
+func _release_drag() -> void:
+	if not is_dragging:
+		return
+	is_dragging = false
+	z_index = 0
+	monitoring = false
+
+func _stop_hum() -> void:
+	if _hum_active_self:
+		_hum_active_self = false
+		_hum_active_count = maxi(_hum_active_count - 1, 0)
+		_promote_next_hum()
+	else:
+		_hum_waiters.erase(self)
+	if audio_stream_player != null:
+		audio_stream_player.stop()
+
+func _can_hum() -> bool:
+	return _state == BeeState.AWAKE and not Globals.is_night
+
+func _enter_sleep_immediately() -> void:
+	_state = BeeState.SLEEPING
+	monitoring = false
+	monitorable = false
+	_set_button_disabled(true)
+	_stop_timer()
+	if audio_stream_player != null:
+		audio_stream_player.stop()
+	_hide_tooltip()
+	if hive != null and is_instance_valid(hive):
+		global_position = _get_hive_entrance()
+	modulate.a = 0.0
+	visible = false
+
+func go_to_sleep() -> void:
+	if _state == BeeState.SLEEPING or _state == BeeState.FLYING_TO_HIVE:
+		return
+	if is_merging:
+		return
+	_state = BeeState.FLYING_TO_HIVE
+	_release_drag()
+	_stop_timer()
+	_stop_hum()
+	_hide_tooltip()
+	_set_button_disabled(true)
+	monitoring = false
+	monitorable = false
+	var entrance := _get_hive_entrance()
+	_state_tween = create_tween()
+	_state_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	_state_tween.tween_property(self, "global_position", entrance, SLEEP_FLY_DURATION)
+	_state_tween.tween_property(self, "modulate:a", 0.0, SLEEP_FADE_DURATION)
+	await _state_tween.finished
+	if _state != BeeState.FLYING_TO_HIVE:
+		return
+	global_position = entrance
+	modulate.a = 0.0
+	visible = false
+	_state = BeeState.SLEEPING
+
+func wake_up() -> void:
+	if Globals.is_night:
+		return
+	if _state == BeeState.AWAKE or _state == BeeState.WAKING:
+		return
+	_state = BeeState.WAKING
+	monitorable = true
+	var entrance := _get_hive_entrance()
+	global_position = entrance
+	visible = true
+	modulate.a = 0.0
+	var target := _get_flight_position()
+	_state_tween = create_tween()
+	_state_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_state_tween.tween_property(self, "modulate:a", 1.0, WAKE_FADE_DURATION)
+	_state_tween.parallel().tween_property(self, "global_position", target, WAKE_FLY_DURATION)
+	await _state_tween.finished
+	if _state != BeeState.WAKING:
+		return
+	global_position = target
+	modulate.a = 1.0
+	_set_button_disabled(false)
+	_state = BeeState.AWAKE
+	if not Globals.is_night:
+		_stop_timer()
+		harvest_timer.start()
+		_start_hum_delayed()
 
 func _init_hum() -> void:
 	var scene_pitch := audio_stream_player.pitch_scale
@@ -65,7 +202,7 @@ func _init_hum() -> void:
 
 func _start_hum_delayed() -> void:
 	await get_tree().create_timer(randf_range(0.0, HUM_START_DELAY_MAX)).timeout
-	if not is_inside_tree():
+	if not is_inside_tree() or not _can_hum():
 		return
 	if _hum_active_count < MAX_ACTIVE_HUM_PLAYERS:
 		_activate_hum()
@@ -74,6 +211,9 @@ func _start_hum_delayed() -> void:
 
 func _activate_hum() -> void:
 	if _hum_active_self or not is_inside_tree():
+		return
+	if not _can_hum():
+		_hum_waiters.erase(self)
 		return
 	if _hum_active_count >= MAX_ACTIVE_HUM_PLAYERS:
 		if not _hum_waiters.has(self):
@@ -95,7 +235,7 @@ func _exit_tree() -> void:
 static func _promote_next_hum() -> void:
 	while not _hum_waiters.is_empty():
 		var next_bee = _hum_waiters.pop_front()
-		if is_instance_valid(next_bee) and next_bee.is_inside_tree() and not next_bee._hum_active_self:
+		if is_instance_valid(next_bee) and next_bee.is_inside_tree() and not next_bee._hum_active_self and next_bee._can_hum():
 			next_bee._activate_hum()
 			return
 
@@ -130,6 +270,8 @@ func _update_tooltip_transform() -> void:
 	tooltip.rotation = -rotation
 
 func _on_button_mouse_entered() -> void:
+	if _state != BeeState.AWAKE:
+		return
 	tooltip_hovered = true
 	if not is_dragging and not is_merging:
 		_show_tooltip()
@@ -139,11 +281,12 @@ func _on_button_mouse_exited() -> void:
 	_hide_tooltip()
 
 func _process(delta):
-	_update_hum_modulation(delta)
+	if _state != BeeState.AWAKE:
+		return
 	if is_merging:
 		_hide_tooltip()
 		return
-	print(is_dragging)
+	_update_hum_modulation(delta)
 	if is_dragging:
 		_hide_tooltip()
 		monitoring = true
@@ -168,6 +311,8 @@ func merg_obj(other_merge_obj):
 	await MergeManager.merge_bees(self, other_merge_obj)
 		
 func _on_timer_timeout() -> void:
+	if Globals.is_night or _state != BeeState.AWAKE:
+		return
 	Globals.honey_points_update(update_from_bee)
 	
 func _get_camera_zoom() -> float:
@@ -177,7 +322,7 @@ func _get_camera_zoom() -> float:
 	return maxf(camera.zoom.x, camera.zoom.y)
 
 func _can_start_drag() -> bool:
-	return _get_camera_zoom() > DRAG_MIN_ZOOM + DRAG_ZOOM_EPSILON
+	return not Globals.is_night and _state == BeeState.AWAKE and _get_camera_zoom() > DRAG_MIN_ZOOM + DRAG_ZOOM_EPSILON
 
 func _on_button_button_down() -> void:
 	if not _can_start_drag():
@@ -190,11 +335,17 @@ func _on_button_button_down() -> void:
 func _on_button_button_up() -> void:
 	z_index = 0
 	is_dragging = false
+	if _state != BeeState.AWAKE:
+		return
 	if tooltip_hovered and not is_merging:
 		_show_tooltip()
 
 func _on_area_entered(area: Area2D) -> void:
+	if _state != BeeState.AWAKE or Globals.is_night:
+		return
 	if is_merging or MergeManager.is_merging_all:
+		return
+	if not (area is Bee) or not area.is_awake():
 		return
 	if area.is_in_group("merge") and area.level == level and level < MergeManager.max_level and not area.is_merging and Globals.coins < merge_purchase:
 		EventBus.error_sound_requested.emit()

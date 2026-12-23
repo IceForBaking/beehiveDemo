@@ -5,8 +5,15 @@ const BEE_CELL_COST := {1: 1, 2: 1, 3: 2}
 const HIVE_CAPACITY := [10, 15, 22, 30]
 const HIVE_UPGRADE_COST := {1: 150, 2: 400, 3: 1000}
 
+const DAY_DURATION := 60.0
+const NIGHT_DURATION := 30.0
+const DAY_NIGHT_THRESHOLD := 0.5
+
 var honey_points := 0
 var for_sell_honey := 10
+
+var day_time: float = 0.05
+var is_night: bool = false
 
 var coins := 0
 var coins_for_purchase := 10
@@ -22,6 +29,19 @@ var max_beehive := 5
 var selected_hive = null
 
 var is_dragging = false
+
+func _process(delta: float) -> void:
+	advance_day_time(delta)
+
+func advance_day_time(delta: float) -> void:
+	var rate := 0.5 / DAY_DURATION if day_time < DAY_NIGHT_THRESHOLD else 0.5 / NIGHT_DURATION
+	day_time = fmod(day_time + delta * rate, 1.0)
+	if day_time < 0.0:
+		day_time += 1.0
+	var now_night := day_time >= DAY_NIGHT_THRESHOLD
+	if now_night != is_night:
+		is_night = now_night
+		EventBus.day_night_changed.emit(is_night)
 
 func honey_points_update(amount: int):
 	honey_points += amount

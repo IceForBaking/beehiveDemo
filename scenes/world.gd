@@ -5,6 +5,41 @@ const HOVER_MIN_INTERVAL_MS := 50
 const ERROR_MIN_INTERVAL_MS := 250
 const MERGE_POP_DELAY := 0.06
 
+const BG_TINT_KEYS := [
+	[0.0, Color(1.0, 0.85, 0.78)],
+	[0.12, Color(1.0, 0.95, 0.86)],
+	[0.25, Color(1.0, 1.0, 0.98)],
+	[0.40, Color(1.0, 0.88, 0.72)],
+	[0.50, Color(1.0, 0.66, 0.50)],
+	[0.62, Color(0.62, 0.56, 0.82)],
+	[0.75, Color(0.32, 0.36, 0.66)],
+	[0.90, Color(0.72, 0.64, 0.82)],
+	[1.0, Color(1.0, 0.85, 0.78)],
+]
+
+const LIGHT_COLOR_KEYS := [
+	[0.0, Color(1.0, 0.72, 0.42, 0.55)],
+	[0.12, Color(1.0, 0.76, 0.42, 0.55)],
+	[0.25, Color(1.0, 0.78, 0.40, 0.52)],
+	[0.42, Color(1.0, 0.62, 0.32, 0.48)],
+	[0.52, Color(0.62, 0.60, 0.92, 0.34)],
+	[0.62, Color(0.50, 0.64, 1.0, 0.30)],
+	[0.75, Color(0.48, 0.62, 1.0, 0.30)],
+	[0.90, Color(0.72, 0.62, 0.95, 0.34)],
+	[1.0, Color(1.0, 0.72, 0.42, 0.55)],
+]
+
+const HIVE_NIGHT_ALPHA := 0.55
+const WORLD_TINT_WHITEN := 0.35
+const LIGHT_RAY2_DAY := 0.35
+const LIGHT_RAY2_NIGHT := 0.18
+const LIGHT_SPEED_DAY := 1.0
+const LIGHT_SPEED_NIGHT := 0.35
+
+var _background_rect: TextureRect
+var _light_material: ShaderMaterial
+
+
 @onready var tap_sound_player: AudioStreamPlayer = $TapSoundPlayer
 @onready var tap_sound_player2: AudioStreamPlayer = $TapSoundPlayer2
 @onready var tap_sound_player3: AudioStreamPlayer = $TapSoundPlayer3
@@ -35,9 +70,55 @@ func _ready() -> void:
 	EventBus.panel_sound_requested.connect(_on_panel_sound_requested)
 	EventBus.error_sound_requested.connect(_on_error_sound_requested)
 	EventBus.hover_sound_requested.connect(_on_hover_sound_requested)
+	_background_rect = $HUD/TextureRect
+	var light_rect = get_node_or_null("HUD/ColorRect2")
+	if light_rect != null and light_rect.material is ShaderMaterial:
+		_light_material = light_rect.material.duplicate()
+		light_rect.material = _light_material
+	_apply_day_night_visuals()
 
-func _process(delta: float) -> void:
-	var mouse_pos = get_global_mouse_position()
+func _process(_delta: float) -> void:
+	_apply_day_night_visuals()
+
+func _sample_color(keys: Array, t: float) -> Color:
+	for i in range(keys.size() - 1):
+		var t0: float = keys[i][0]
+		var t1: float = keys[i + 1][0]
+		if t >= t0 and t <= t1:
+			var weight := smoothstep(t0, t1, t) if t1 > t0 else 0.0
+			var c0: Color = keys[i][1]
+			var c1: Color = keys[i + 1][1]
+			return c0.lerp(c1, weight)
+	var last_color: Color = keys[keys.size() - 1][1]
+	return last_color
+
+func _get_night_factor(t: float) -> float:
+	if t < 0.42:
+		return 0.0
+	if t < 0.60:
+		return smoothstep(0.42, 0.60, t)
+	if t < 0.88:
+		return 1.0
+	return 1.0 - smoothstep(0.88, 1.0, t)
+
+func _apply_day_night_visuals() -> void:
+	var t: float = Globals.day_time
+	var bg_tint := _sample_color(BG_TINT_KEYS, t)
+	var night_factor := _get_night_factor(t)
+	if _background_rect != null:
+		_background_rect.modulate = bg_tint
+	var world_tint := bg_tint.lerp(Color.WHITE, WORLD_TINT_WHITEN)
+	var hive_alpha := lerpf(1.0, HIVE_NIGHT_ALPHA, night_factor)
+	for hive in get_tree().get_nodes_in_group("beehive"):
+		if hive != null and is_instance_valid(hive) and hive is CanvasItem:
+			hive.self_modulate = Color(world_tint.r, world_tint.g, world_tint.b, hive_alpha)
+	for bee in get_tree().get_nodes_in_group("merge"):
+		if bee != null and is_instance_valid(bee) and bee is CanvasItem:
+			bee.modulate = Color(world_tint.r, world_tint.g, world_tint.b, bee.modulate.a)
+	if _light_material != null:
+		_light_material.set_shader_parameter("color", _sample_color(LIGHT_COLOR_KEYS, t))
+		_light_material.set_shader_parameter("ray2_intensity", lerpf(LIGHT_RAY2_DAY, LIGHT_RAY2_NIGHT, night_factor))
+		_light_material.set_shader_parameter("speed", lerpf(LIGHT_SPEED_DAY, LIGHT_SPEED_NIGHT, night_factor))
 
 func _play(player: AudioStreamPlayer, pitch: float) -> void:
 	if player == null or player.stream == null:

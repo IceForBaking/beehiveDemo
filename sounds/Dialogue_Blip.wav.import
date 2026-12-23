@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://4ym1cjb6dtqf"
-path="res://.godot/imported/Dialogue_Blip.wav-d5061db2c3ec55f67a293867d854543b.sample"
+path="res://.godot/imported/Dialogue_Blip.wav-87fca822a6f3ff366efcb0c101b477a3.sample"
 
 [deps]
 
-source_file="res://sounds/Sounds/Dialogue_Blip.wav"
-dest_files=["res://.godot/imported/Dialogue_Blip.wav-d5061db2c3ec55f67a293867d854543b.sample"]
+source_file="res://sounds/Dialogue_Blip.wav"
+dest_files=["res://.godot/imported/Dialogue_Blip.wav-87fca822a6f3ff366efcb0c101b477a3.sample"]
 
 [params]
 
