@@ -22,6 +22,16 @@ const HUM_FADE_DURATION := 0.2
 const PAN_LIMIT_WORLD := 200.0
 const CAMERA_LIMIT_BOTTOM_MIN := 651.0
 
+const STRESS_LABEL_COLOR_NORMAL := Color(1, 0.92, 0.78, 0.9)
+const STRESS_LABEL_COLOR_HIGH := Color(1, 0.72, 0.42, 1.0)
+const STRESS_LABEL_COLOR_CRITICAL := Color(1, 0.4, 0.34, 1.0)
+const STRESS_BAR_TINT_NORMAL := Color(1, 1, 1, 1)
+const STRESS_BAR_TINT_HIGH := Color(1, 0.82, 0.66, 1)
+const STRESS_BAR_TINT_CRITICAL := Color(1, 0.58, 0.52, 1)
+const STING_FLASH_ALPHA := 0.45
+const STING_FLASH_IN_DURATION := 0.06
+const STING_FLASH_OUT_DURATION := 0.32
+
 @onready var world_background: TextureRect = $TextureRect
 
 @onready var bee_level_labels: Array[Label] = [
@@ -45,9 +55,20 @@ const CAMERA_LIMIT_BOTTOM_MIN := 651.0
 @onready var data_int: VBoxContainer = $BeehiveUI/DataInt
 @onready var dev_cont: HBoxContainer = $DevCont
 @onready var debug_label: Label = $DevCont/DevDebugLabel
+@onready var stress_value_label: Label = %StressValueLabel
+@onready var stress_progress_bar: ProgressBar = %StressProgressBar
+@onready var smoker_slot: Control = %SmokerSlot
+@onready var smoker_button: Button = %SmokerButton
+@onready var smoker_charge_bar: ProgressBar = %SmokerChargeBar
+@onready var smoker_refill_button: Button = %SmokerRefillButton
+@onready var smoker_cursor: TextureRect = %SmokerCursor
+@onready var smoker_particles: CPUParticles2D = %SmokerParticles
+@onready var sting_flash: ColorRect = %StingFlash
 
 var panel_tween: Tween
 var hum_tween: Tween
+var _sting_tween: Tween
+var _smoker_icon_texture: Texture2D
 var is_panel_open := false
 var _is_panning := false
 var _pan_origin_center := Vector2.ZERO
@@ -60,6 +81,12 @@ func _ready() -> void:
 	EventBus.hive_selected.connect(hive_selected_update)
 	EventBus.hive_cells_changed.connect(hive_cells_update)
 	EventBus.day_night_changed.connect(_on_day_night_changed)
+	EventBus.hive_stress_changed.connect(_on_hive_stress_changed)
+	EventBus.hive_stress_collapsed.connect(_on_hive_stress_collapsed)
+	EventBus.smoker_mode_changed.connect(_on_smoker_mode_changed)
+	EventBus.smoker_charge_changed.connect(_on_smoker_charge_changed)
+	smoker_button.pressed.connect(_on_smoker_button_pressed)
+	smoker_refill_button.pressed.connect(_on_smoker_refill_pressed)
 	merge_all_button.pressed.connect(_on_merge_all_pressed)
 	panel_toggle_button.pressed.connect(_on_panel_close_pressed)
 	panel_title_label.pressed.connect(_on_panel_close_pressed)
@@ -71,6 +98,12 @@ func _ready() -> void:
 	
 	bee_update(Globals.current_bee)
 	hive_selected_update(Globals.selected_hive)
+	_smoker_icon_texture = smoker_button.icon
+	_update_stress_ui()
+	_update_smoker_ui()
+	_update_smoker_cursor()
+	if sting_flash != null:
+		sting_flash.visible = false
 	_clamp_camera_to_world(false)
 	_pan_origin_center = camera.global_position
 
@@ -128,6 +161,7 @@ func hive_selected_update(hive) -> void:
 		hive_cells_update(0, 0)
 	else:
 		hive_cells_update(hive.used_cells, hive.capacity)
+	_update_stress_ui()
 
 func hive_cells_update(used_cells: int, capacity: int) -> void:
 	var hive = Globals.selected_hive
@@ -158,7 +192,7 @@ func update_merge_all_button() -> void:
 	var total_cost: int = plan["total_cost"]
 	merge_all_button.text = "Merge All"
 	merge_all_button.tooltip_text = "Стоимость: %d монет за %d пар (все ульи)" % [total_cost, pair_count]
-	merge_all_button.disabled = pair_count == 0 or MergeManager.is_merging_all or Globals.is_night
+	merge_all_button.disabled = pair_count == 0 or MergeManager.is_merging_all or Globals.is_night or SmokerManager.is_active
 
 func update_selected_hive_counts() -> void:
 	var counts := {1: 0, 2: 0, 3: 0}
@@ -173,6 +207,111 @@ func update_selected_hive_counts() -> void:
 func _process(_delta: float) -> void:
 	_clamp_camera_to_world()
 	_update_debug_label()
+	_update_smoker_cursor()
+
+func _on_hive_stress_changed(hive, stress: float) -> void:
+	if hive != Globals.selected_hive:
+		return
+	_update_stress_ui(stress)
+
+func _on_hive_stress_collapsed(_hive) -> void:
+	_play_sting_flash()
+
+func _update_stress_ui(stress_value: float = -1.0) -> void:
+	if stress_progress_bar == null or stress_value_label == null:
+		return
+	var hive = Globals.selected_hive
+	var stress := 0.0
+	var overstressed := false
+	if hive != null and is_instance_valid(hive):
+		stress = stress_value if stress_value >= 0.0 else float(hive.stress)
+		overstressed = hive.is_overstressed
+	stress_progress_bar.max_value = Globals.STRESS_MAX
+	stress_progress_bar.value = stress
+	var pct := int(round(stress))
+	if overstressed:
+		stress_value_label.text = "%d%%  STING" % pct
+		stress_value_label.add_theme_color_override("font_color", STRESS_LABEL_COLOR_CRITICAL)
+		stress_progress_bar.modulate = STRESS_BAR_TINT_CRITICAL
+	elif stress >= Globals.STRESS_OVERSTRESS_RECOVERY:
+		stress_value_label.text = "%d%%" % pct
+		stress_value_label.add_theme_color_override("font_color", STRESS_LABEL_COLOR_HIGH)
+		stress_progress_bar.modulate = STRESS_BAR_TINT_HIGH
+	else:
+		stress_value_label.text = "%d%%" % pct
+		stress_value_label.add_theme_color_override("font_color", STRESS_LABEL_COLOR_NORMAL)
+		stress_progress_bar.modulate = STRESS_BAR_TINT_NORMAL
+
+func _play_sting_flash() -> void:
+	if sting_flash == null:
+		return
+	if _sting_tween != null and _sting_tween.is_running():
+		_sting_tween.kill()
+	sting_flash.visible = true
+	sting_flash.modulate = Color(1, 1, 1, 0)
+	_sting_tween = create_tween()
+	_sting_tween.tween_property(sting_flash, "modulate:a", STING_FLASH_ALPHA, STING_FLASH_IN_DURATION)
+	_sting_tween.tween_property(sting_flash, "modulate:a", 0.0, STING_FLASH_OUT_DURATION)
+	_sting_tween.tween_callback(_finish_sting_flash)
+
+func _finish_sting_flash() -> void:
+	if sting_flash != null:
+		sting_flash.visible = false
+
+func _on_smoker_button_pressed() -> void:
+	SmokerManager.toggle_mode()
+	_update_smoker_ui()
+
+func _on_smoker_refill_pressed() -> void:
+	SmokerManager.try_refill()
+	_update_smoker_ui()
+
+func _on_smoker_mode_changed(_active: bool) -> void:
+	_update_smoker_ui()
+	update_merge_all_button()
+	_update_smoker_cursor()
+
+func _on_smoker_charge_changed(_charge: float) -> void:
+	_update_smoker_ui()
+
+func _update_smoker_ui() -> void:
+	if smoker_charge_bar == null:
+		return
+	smoker_charge_bar.max_value = SmokerManager.MAX_CHARGE
+	smoker_charge_bar.value = SmokerManager.charge
+	smoker_charge_bar.visible = SmokerManager.is_active
+	var charge_pct := int(round(SmokerManager.charge / SmokerManager.MAX_CHARGE * 100.0))
+	if smoker_slot != null:
+		smoker_slot.visible = true
+		smoker_slot.modulate = Color(1, 1, 1, 1)
+	if smoker_button != null:
+		smoker_button.button_pressed = SmokerManager.is_active
+		smoker_button.icon = null if SmokerManager.is_active else _smoker_icon_texture
+		smoker_button.tooltip_text = "Дымарь (заряд %d%%)\nЛКМ — выпуск дыма, ПКМ — убрать" % charge_pct
+		if SmokerManager.charge <= 0.0 and not SmokerManager.is_active:
+			smoker_button.modulate = Color(1, 1, 1, 0.55)
+		else:
+			smoker_button.modulate = Color(1, 1, 1, 1)
+	if smoker_refill_button != null:
+		var is_full := SmokerManager.charge >= SmokerManager.MAX_CHARGE - SmokerManager.CHARGE_EPSILON
+		smoker_refill_button.visible = not SmokerManager.is_active
+		smoker_refill_button.disabled = SmokerManager.is_active or is_full or Globals.coins < SmokerManager.REFILL_COST
+		smoker_refill_button.tooltip_text = "Перезарядка дымаря: %d монет" % SmokerManager.REFILL_COST
+
+func _update_smoker_cursor() -> void:
+	if smoker_cursor == null:
+		return
+	var active: bool = SmokerManager.is_active
+	if smoker_cursor.visible != active:
+		smoker_cursor.visible = active
+	if not active:
+		if smoker_particles != null and smoker_particles.emitting:
+			smoker_particles.emitting = false
+		return
+	var mouse_canvas: Vector2 = smoker_cursor.get_global_mouse_position()
+	smoker_cursor.global_position = mouse_canvas - smoker_cursor.size * 0.5
+	if smoker_particles != null:
+		smoker_particles.emitting = SmokerManager.is_smoking
 
 func _update_debug_label() -> void:
 	if debug_label == null:
@@ -355,6 +494,7 @@ func coins_update(coins: int):
 	coins_counter_label.text = str(coins)
 	update_upgrade_button()
 	update_merge_all_button()
+	_update_smoker_ui()
 
 func bee_update(bee: int):
 	bee_counter_label.text = str(bee)

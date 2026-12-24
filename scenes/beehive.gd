@@ -5,7 +5,11 @@ class_name Beehive
 @onready var selection_glow: ColorRect = $SelectionGlow
 @onready var selection_shine: ColorRect = $SelectionShine
 @onready var shadow: TextureRect = $TextureRect
+@onready var stress_indicator: ProgressBar = $StressIndicator
 @export var particle := preload("uid://ct7oxmlgd00cn")
+
+const STRESS_INDICATOR_TINT_HIGH := Color(1.0, 0.55, 0.42, 1.0)
+const STRESS_INDICATOR_TINT_CRITICAL := Color(1.0, 0.32, 0.28, 1.0)
 
 const HOVER_SCALE := 1.3
 const SELECTED_SCALE := 1.12
@@ -26,6 +30,13 @@ var level := 1
 var capacity := 10
 var used_cells := 0
 var bees: Array = []
+var stress: float = 0.0
+var is_overstressed := false
+var stress_source_multipliers: Dictionary = {}
+var stress_relief_multipliers: Dictionary = {}
+var _time_since_tap: float = 0.0
+var _clock: float = 0.0
+var _tap_times: Array[float] = []
 var _scale_tween: Tween
 var _glow_tween: Tween
 var _shine_tween: Tween
@@ -36,8 +47,11 @@ var _glow_wanted := false
 var _shadow_base_alpha := 0.29411766
 
 func _ready() -> void:
+	stress_source_multipliers = Globals.STRESS_SOURCE_MULTIPLIERS.duplicate()
+	stress_relief_multipliers = Globals.STRESS_RELIEF_MULTIPLIERS.duplicate()
 	EventBus.hive_selected.connect(_on_hive_selected)
 	EventBus.beehive_changed.connect(_on_beehive_changed)
+	EventBus.smoker_mode_changed.connect(_on_smoker_mode_changed)
 	_shadow_base_alpha = shadow.modulate.a
 	selection_glow.visible = false
 	selection_glow.modulate = Color(1, 1, 1, 0.0)
@@ -46,6 +60,140 @@ func _ready() -> void:
 		Globals.select_hive(self)
 	else:
 		_on_hive_selected(Globals.selected_hive)
+	_update_stress_indicator()
+
+func _process(delta: float) -> void:
+	_tick_stress(delta)
+
+func _tick_stress(delta: float) -> void:
+	_clock += delta
+	_time_since_tap += delta
+	while not _tap_times.is_empty() and _clock - _tap_times[0] > Globals.STRESS_TAP_RATE_WINDOW:
+		_tap_times.pop_front()
+	if stress > 0.0 and _time_since_tap >= Globals.STRESS_DECAY_DELAY:
+		reduce_stress(Globals.STRESS_DECAY_PER_SEC * delta, "natural")
+
+func add_stress(amount: float, source: String = "tap") -> void:
+	if amount <= 0.0 or bees.is_empty():
+		return
+	var mult: float = float(stress_source_multipliers.get(source, 1.0))
+	if mult <= 0.0:
+		return
+	_apply_stress(amount * mult)
+
+func reduce_stress(amount: float, source: String = "natural") -> void:
+	if amount <= 0.0:
+		return
+	var mult: float = float(stress_relief_multipliers.get(source, 1.0))
+	if mult <= 0.0:
+		return
+	_apply_stress(-amount * mult)
+
+func _apply_stress(delta_stress: float) -> void:
+	if is_zero_approx(delta_stress):
+		return
+	var previous := stress
+	stress = clampf(stress + delta_stress, 0.0, Globals.STRESS_MAX)
+	if not is_equal_approx(previous, stress):
+		EventBus.hive_stress_changed.emit(self, stress)
+		_update_stress_indicator()
+	if delta_stress > 0.0 and previous < Globals.STRESS_MAX and stress >= Globals.STRESS_MAX:
+		_enter_overstress()
+	if is_overstressed and stress <= Globals.STRESS_OVERSTRESS_RECOVERY:
+		_exit_overstress()
+
+func _enter_overstress() -> void:
+	if is_overstressed:
+		return
+	is_overstressed = true
+	_on_stress_collapsed()
+	_apply_bee_loss()
+	EventBus.hive_stress_collapsed.emit(self)
+	_update_stress_indicator()
+
+func _exit_overstress() -> void:
+	if not is_overstressed:
+		return
+	is_overstressed = false
+	_update_stress_indicator()
+
+func _on_stress_collapsed() -> void:
+	# Extension hook for future consequences (sound, penalties, etc.).
+	pass
+
+func _get_bee_loss_count(bee_count: int) -> int:
+	if bee_count <= 0:
+		return 0
+	var pct := randf_range(Globals.STRESS_BEE_LOSS_MIN_PCT, Globals.STRESS_BEE_LOSS_MAX_PCT)
+	var exact := float(bee_count) * pct
+	var lose := int(floor(exact))
+	if randf() < exact - float(lose):
+		lose += 1
+	return clampi(lose, 0, bee_count)
+
+func _apply_bee_loss() -> void:
+	var candidates: Array = []
+	for bee in bees:
+		if bee == null or not is_instance_valid(bee) or bee.is_queued_for_deletion():
+			continue
+		if bee.is_merging:
+			continue
+		candidates.append(bee)
+	if candidates.is_empty():
+		return
+	var lose_count: int = _get_bee_loss_count(bees.size())
+	lose_count = mini(lose_count, candidates.size())
+	if lose_count <= 0:
+		return
+	candidates.sort_custom(func(a, b): return a.level < b.level)
+	for i in range(lose_count):
+		var bee = candidates[i]
+		remove_bee(bee)
+		Globals.bee_update(-1, bee.level)
+		if bee.has_method("flee_from_hive"):
+			bee.flee_from_hive()
+
+func is_production_blocked() -> bool:
+	return is_overstressed or stress >= Globals.STRESS_MAX
+
+func get_stress_ratio() -> float:
+	return clampf(stress / Globals.STRESS_MAX, 0.0, 1.0)
+
+func _register_tap_stress() -> void:
+	if bees.is_empty():
+		return
+	_time_since_tap = 0.0
+	_tap_times.append(_clock)
+	while not _tap_times.is_empty() and _clock - _tap_times[0] > Globals.STRESS_TAP_RATE_WINDOW:
+		_tap_times.pop_front()
+	var tps := float(_tap_times.size()) / Globals.STRESS_TAP_RATE_WINDOW
+	var rate_mult := clampf(1.0 + tps * Globals.STRESS_TAP_RATE_BONUS_PER_TPS, 1.0, Globals.STRESS_TAP_RATE_MAX_MULT)
+	var bee_mult := 1.0 + float(bees.size()) * Globals.STRESS_TAP_PER_BEE
+	add_stress(Globals.STRESS_TAP_BASE * rate_mult * bee_mult, "tap")
+
+func _should_show_stress_indicator() -> bool:
+	if bees.is_empty():
+		return false
+	return _is_selected or SmokerManager.is_active or is_overstressed
+
+func _update_stress_indicator() -> void:
+	if stress_indicator == null:
+		return
+	stress_indicator.visible = _should_show_stress_indicator()
+	stress_indicator.max_value = Globals.STRESS_MAX
+	stress_indicator.value = stress
+	if is_overstressed:
+		stress_indicator.modulate = STRESS_INDICATOR_TINT_CRITICAL
+	elif stress >= Globals.STRESS_OVERSTRESS_RECOVERY:
+		stress_indicator.modulate = STRESS_INDICATOR_TINT_HIGH
+	else:
+		stress_indicator.modulate = Color.WHITE
+
+func _on_smoker_mode_changed(active: bool) -> void:
+	if active:
+		_is_hovered = false
+		_update_scale()
+	_update_stress_indicator()
 
 func _should_glow() -> bool:
 	return _is_selected and Globals.get_hives().size() > 1
@@ -66,6 +214,7 @@ func _on_hive_selected(hive) -> void:
 	else:
 		_hide_selection_glow()
 		_reset_shine()
+	_update_stress_indicator()
 
 func _on_beehive_changed(_count: int) -> void:
 	if not _is_selected:
@@ -171,6 +320,7 @@ func add_bee(bee) -> void:
 	bees.append(bee)
 	used_cells += Globals.bee_cell_cost(bee.level)
 	Globals.hive_cells_update(self)
+	_update_stress_indicator()
 
 func remove_bee(bee) -> void:
 	if bee == null:
@@ -180,6 +330,7 @@ func remove_bee(bee) -> void:
 		used_cells -= Globals.bee_cell_cost(bee.level)
 		used_cells = maxi(used_cells, 0)
 		Globals.hive_cells_update(self)
+		_update_stress_indicator()
 
 func can_add_bee(bee_level: int) -> bool:
 	return used_cells + Globals.bee_cell_cost(bee_level) <= capacity
@@ -200,7 +351,7 @@ func honey_spawn(pos: Vector2) -> void:
 	add_child(honey)
 
 func _on_mouse_entered() -> void:
-	if is_picking:
+	if is_picking or SmokerManager.is_active:
 		return
 	_is_hovered = true
 	_update_scale()
@@ -217,6 +368,8 @@ func _on_mouse_exited() -> void:
 		_show_selection_glow()
 
 func _on_gui_input(event: InputEvent) -> void:
+	if SmokerManager.is_active:
+		return
 	if event is InputEventMouseButton and is_picking == false:
 		if event.button_mask == MOUSE_BUTTON_LEFT and event.is_pressed():
 			var was_selected: bool = Globals.selected_hive == self
@@ -225,9 +378,13 @@ func _on_gui_input(event: InputEvent) -> void:
 				_hide_selection_glow()
 			if Globals.is_night:
 				return
+			if is_production_blocked():
+				EventBus.error_sound_requested.emit()
+				return
 			Globals.honey_points_update(bee_points_updater)
 			EventBus.tap_sound_requested.emit()
 			honey_spawn(get_local_mouse_position())
+			_register_tap_stress()
 			await get_tree().create_timer(0.2).timeout
 			animation_player.play("drag")
 

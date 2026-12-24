@@ -33,6 +33,7 @@
 [ext_resource type="AudioStream" uid="uid://4ym1cjb6dtqf" path="res://sounds/Dialogue_Blip.wav" id="29_dialogueblip"]
 [ext_resource type="Script" uid="uid://bpbnqmwxboqri" path="res://scenes/time_of_day_widget.gd" id="30_tod_script"]
 [ext_resource type="Shader" uid="uid://7eglereq0kx2" path="res://shaders/time_of_day_icon.gdshader" id="32_tod_icon"]
+[ext_resource type="Texture2D" uid="uid://t3pqcgwujlid" path="res://assets/smoker.png" id="33_smoker"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_k0juu"]
 shader = ExtResource("2_4wyf3")
@@ -555,6 +556,133 @@ shadow_color = Color(0, 0, 0, 0.22)
 shadow_size = 5
 shadow_offset = Vector2(0, 2)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_smoker_normal"]
+content_margin_left = 7.0
+content_margin_top = 7.0
+content_margin_right = 7.0
+content_margin_bottom = 7.0
+bg_color = Color(0.92156863, 0.63529414, 0.23137255, 0.3)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.72)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_color = Color(0, 0, 0, 0.22)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_smoker_hover"]
+content_margin_left = 7.0
+content_margin_top = 7.0
+content_margin_right = 7.0
+content_margin_bottom = 7.0
+bg_color = Color(0.92156863, 0.63529414, 0.23137255, 0.42)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.88)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_color = Color(0, 0, 0, 0.24)
+shadow_size = 8
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_smoker_pressed"]
+content_margin_left = 7.0
+content_margin_top = 7.0
+content_margin_right = 7.0
+content_margin_bottom = 7.0
+bg_color = Color(0.92156863, 0.58, 0.2, 0.52)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.92, 0.75, 0.95)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_smoker_disabled"]
+content_margin_left = 7.0
+content_margin_top = 7.0
+content_margin_right = 7.0
+content_margin_bottom = 7.0
+bg_color = Color(0.5, 0.42, 0.35, 0.22)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.35)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_smoker_charge_bg"]
+bg_color = Color(0.16, 0.1, 0.05, 0.72)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.9, 0.75, 0.45)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+shadow_color = Color(0, 0, 0, 0.25)
+shadow_size = 5
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_smoker_charge_fill"]
+bg_color = Color(1, 0.72, 0.26, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stress_bg"]
+bg_color = Color(0.2, 0.12, 0.06, 0.55)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.9, 0.75, 0.18)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stress_fill"]
+bg_color = Color(1, 0.55, 0.2, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="Gradient" id="Gradient_smoke_tex"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.62, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_smoke"]
+gradient = SubResource("Gradient_smoke_tex")
+width = 48
+height = 48
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Gradient" id="Gradient_smoke_ramp"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(0.95, 0.94, 0.92, 0.72, 0.88, 0.87, 0.85, 0.48, 0.78, 0.78, 0.78, 0)
+
 [node name="World" type="Node2D" unique_id=1935006409]
 script = ExtResource("1_jhx03")
 
@@ -753,6 +881,64 @@ theme_override_constants/h_separation = 20
 columns = 4
 script = ExtResource("10_q5onr")
 
+[node name="SmokerSlot" type="Control" parent="HUD/BeehiveUI/BeehiveShop" unique_id=1351849201]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 2
+
+[node name="SmokerButton" type="Button" parent="HUD/BeehiveUI/BeehiveShop/SmokerSlot" unique_id=1351849202]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+tooltip_text = "Дымарь"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+toggle_mode = true
+icon = ExtResource("33_smoker")
+icon_alignment = 1
+expand_icon = true
+theme_override_constants/icon_max_width = 32
+theme_override_styles/normal = SubResource("StyleBoxFlat_smoker_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_smoker_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_smoker_pressed")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_smoker_disabled")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_ts3gi")
+
+[node name="SmokerRefillButton" type="Button" parent="HUD/BeehiveUI/BeehiveShop/SmokerSlot" unique_id=1351849204]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -26.0
+offset_top = -26.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 0
+grow_vertical = 0
+tooltip_text = "Перезарядка дымаря: 25 монет"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.18, 1)
+theme_override_colors/font_hover_color = Color(1, 0.96, 0.5, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.72, 0.1, 1)
+theme_override_colors/font_disabled_color = Color(1, 0.86, 0.3, 0.32)
+theme_override_colors/font_outline_color = Color(0.24, 0.11, 0.02, 0.92)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 24
+theme_override_styles/normal = SubResource("StyleBoxEmpty_ts3gi")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_ts3gi")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_ts3gi")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ts3gi")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_ts3gi")
+text = "+"
+
 [node name="BuyBeeButton" type="Button" parent="HUD/BeehiveUI/BeehiveShop" unique_id=573413531]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 0)
@@ -916,6 +1102,37 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.92, 0.78, 0.75)
 theme_override_font_sizes/font_size = 14
 text = "Free: 0 cells"
+
+[node name="StressRow" type="HBoxContainer" parent="HUD/HoneyShop/ColorRect/VBoxContainer/PanelBodyClip/PanelBody/LevelBlock/HiveLevelRow/LevelLeft" unique_id=1351849210]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="StressTitle" type="Label" parent="HUD/HoneyShop/ColorRect/VBoxContainer/PanelBodyClip/PanelBody/LevelBlock/HiveLevelRow/LevelLeft/StressRow" unique_id=1351849211]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.92, 0.78, 0.78)
+theme_override_font_sizes/font_size = 14
+text = "Stress"
+
+[node name="StressValueLabel" type="Label" parent="HUD/HoneyShop/ColorRect/VBoxContainer/PanelBodyClip/PanelBody/LevelBlock/HiveLevelRow/LevelLeft/StressRow" unique_id=1351849212]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.78, 0.9)
+theme_override_font_sizes/font_size = 14
+text = "0%"
+horizontal_alignment = 2
+
+[node name="StressProgressBar" type="ProgressBar" parent="HUD/HoneyShop/ColorRect/VBoxContainer/PanelBodyClip/PanelBody/LevelBlock/HiveLevelRow/LevelLeft" unique_id=1351849213]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_stress_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_stress_fill")
+max_value = 100.0
+show_percentage = false
 
 [node name="HiveIcon" type="TextureRect" parent="HUD/HoneyShop/ColorRect/VBoxContainer/PanelBodyClip/PanelBody/LevelBlock/HiveLevelRow" unique_id=1991515112]
 custom_minimum_size = Vector2(40, 40)
@@ -1180,6 +1397,74 @@ text = "Понедельник
 Завтра: —"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="SmokerCursor" type="TextureRect" parent="HUD" unique_id=1351849220]
+unique_name_in_owner = true
+visible = false
+z_index = 5
+texture = ExtResource("33_smoker")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+offset_right = 48.0
+offset_bottom = 48.0
+pivot_offset = Vector2(24, 24)
+rotation = -0.35
+
+[node name="SmokerParticles" type="CPUParticles2D" parent="HUD/SmokerCursor" unique_id=1351849221]
+unique_name_in_owner = true
+position = Vector2(34, 12)
+emitting = false
+amount = 80
+lifetime = 1.9
+preprocess = 0.6
+lifetime_randomness = 0.35
+local_coords = false
+texture = SubResource("GradientTexture2D_smoke")
+emission_shape = 1
+emission_sphere_radius = 5.0
+direction = Vector2(0.18, -1)
+spread = 42.0
+gravity = Vector2(0, -28)
+initial_velocity_min = 28.0
+initial_velocity_max = 78.0
+scale_amount_min = 0.45
+scale_amount_max = 1.15
+color_ramp = SubResource("Gradient_smoke_ramp")
+
+[node name="SmokerChargeBar" type="ProgressBar" parent="HUD" unique_id=1351849203]
+unique_name_in_owner = true
+visible = false
+z_index = 4
+layout_mode = 3
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 22.0
+offset_top = -140.0
+offset_right = 44.0
+offset_bottom = 140.0
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_smoker_charge_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_smoker_charge_fill")
+max_value = 100.0
+value = 100.0
+fill_mode = 3
+show_percentage = false
+
+[node name="StingFlash" type="ColorRect" parent="HUD" unique_id=1351849230]
+unique_name_in_owner = true
+visible = false
+z_index = 10
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.88, 0.12, 0.1, 1)
 
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1412169842]
 stream = ExtResource("14_o8fc1")

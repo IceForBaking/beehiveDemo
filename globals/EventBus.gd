@@ -18,3 +18,7 @@ signal panel_sound_requested(open: bool)
 signal error_sound_requested
 signal hover_sound_requested
 signal day_night_changed(is_night: bool)
+signal hive_stress_changed(hive, stress: float)
+signal hive_stress_collapsed(hive)
+signal smoker_mode_changed(active: bool)
+signal smoker_charge_changed(charge: float)

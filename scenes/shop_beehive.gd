@@ -49,6 +49,8 @@ func _on_mouse_exited() -> void:
 	anim(0, 0.5, false, false)
 
 func _on_gui_input(event: InputEvent) -> void:
+	if SmokerManager.is_active:
+		return
 	
 	if is_used == true and Globals.can_buy_hive():
 		

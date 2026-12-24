@@ -17,6 +17,32 @@ const WAKE_THRESHOLD_MAX := 1.0
 
 const WEATHER_LIST: Array[String] = ["Солнечно", "Облачно", "Дождь", "Ветер", "Туман", "Гроза"]
 
+# Stress system tuning (future sources/relief can be enabled via multipliers).
+const STRESS_MAX := 100.0
+const STRESS_DECAY_PER_SEC := 2.0
+const STRESS_DECAY_DELAY := 1.0
+const STRESS_TAP_BASE := 0.8
+const STRESS_TAP_PER_BEE := 0.15
+const STRESS_TAP_RATE_WINDOW := 1.5
+const STRESS_TAP_RATE_BONUS_PER_TPS := 0.1
+const STRESS_TAP_RATE_MAX_MULT := 1.6
+const STRESS_SMOKE_RELIEF_PER_SEC := 15.0
+const STRESS_OVERSTRESS_RECOVERY := 70.0
+const STRESS_BEE_LOSS_MIN_PCT := 0.10
+const STRESS_BEE_LOSS_MAX_PCT := 0.20
+const STRESS_SOURCE_MULTIPLIERS := {
+	"tap": 1.0,
+	"weather": 0.0,
+	"night": 0.0,
+	"overcrowding": 0.0,
+}
+const STRESS_RELIEF_MULTIPLIERS := {
+	"natural": 1.0,
+	"smoker": 1.0,
+	"upgrade": 0.0,
+	"calming_bee": 0.0,
+}
+
 var day_count: int = 0
 var weather_forecast: String = ""
 

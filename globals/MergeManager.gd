@@ -131,7 +131,7 @@ func _spawn_merge_particles(pos: Vector2) -> void:
 	)
 
 func merge_bees(bee_a, bee_b) -> bool:
-	if Globals.is_night:
+	if Globals.is_night or SmokerManager.is_active:
 		return false
 	if not is_instance_valid(bee_a) or not is_instance_valid(bee_b):
 		return false
@@ -194,7 +194,7 @@ func merge_bees(bee_a, bee_b) -> bool:
 	return true
 
 func merge_all() -> void:
-	if is_merging_all or Globals.is_night:
+	if is_merging_all or Globals.is_night or SmokerManager.is_active:
 		return
 	is_merging_all = true
 	await _run_merge_all(Globals.get_hives())
@@ -211,7 +211,7 @@ func _run_merge_all(hives) -> void:
 	EventBus.merge_all_sound_requested.emit()
 	var merged_index := 0
 	for i in range(pairs.size()):
-		if Globals.is_night:
+		if Globals.is_night or SmokerManager.is_active:
 			break
 		var pair = pairs[i]
 		pairs[i] = null

@@ -13,7 +13,13 @@ enum BeeState {
 	FLYING_TO_HIVE,
 	SLEEPING,
 	WAKING,
+	FLEEING,
 }
+
+const FLEE_DURATION := 1.0
+const FLEE_X_RANGE := 160.0
+const FLEE_Y_MIN := -280.0
+const FLEE_Y_MAX := -190.0
 
 const SLEEP_FLY_DURATION := 0.7
 const SLEEP_FADE_DURATION := 0.2
@@ -205,7 +211,7 @@ func _enter_sleep_immediately() -> void:
 	visible = false
 
 func go_to_sleep() -> void:
-	if _state == BeeState.SLEEPING or _state == BeeState.FLYING_TO_HIVE:
+	if _state == BeeState.SLEEPING or _state == BeeState.FLYING_TO_HIVE or _state == BeeState.FLEEING:
 		return
 	if is_merging:
 		return
@@ -357,8 +363,38 @@ func _update_tooltip_transform() -> void:
 	tooltip.global_position = global_position + Vector2(12, -30)
 	tooltip.rotation = -rotation
 
+func flee_from_hive() -> void:
+	if _state == BeeState.FLEEING:
+		return
+	_state = BeeState.FLEEING
+	is_merging = false
+	_release_drag()
+	_stop_timer()
+	_stop_hum()
+	_hide_tooltip()
+	_set_button_disabled(true)
+	monitoring = false
+	monitorable = false
+	if _state_tween != null and _state_tween.is_valid():
+		_state_tween.kill()
+	visible = true
+	modulate.a = 1.0
+	var flee_target := global_position + Vector2(
+		randf_range(-FLEE_X_RANGE, FLEE_X_RANGE),
+		randf_range(FLEE_Y_MIN, FLEE_Y_MAX)
+	)
+	_state_tween = create_tween()
+	_state_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_state_tween.set_parallel(true)
+	_state_tween.tween_property(self, "global_position", flee_target, FLEE_DURATION)
+	_state_tween.tween_property(self, "modulate:a", 0.0, FLEE_DURATION)
+	_state_tween.tween_property(self, "scale", scale * 0.6, FLEE_DURATION)
+	await _state_tween.finished
+	if is_instance_valid(self):
+		queue_free()
+
 func _on_button_mouse_entered() -> void:
-	if _state != BeeState.AWAKE:
+	if _state != BeeState.AWAKE or SmokerManager.is_active:
 		return
 	tooltip_hovered = true
 	if not is_dragging and not is_merging:
@@ -450,6 +486,8 @@ func _process(delta):
 		_hide_tooltip()
 		return
 	_update_hum_modulation(delta)
+	if SmokerManager.is_active and is_dragging:
+		_release_drag()
 	if is_dragging:
 		_hide_tooltip()
 		monitoring = true
@@ -478,6 +516,8 @@ func merg_obj(other_merge_obj):
 func _on_timer_timeout() -> void:
 	if Globals.is_night or _state != BeeState.AWAKE:
 		return
+	if hive != null and is_instance_valid(hive) and hive.has_method("is_production_blocked") and hive.is_production_blocked():
+		return
 	Globals.honey_points_update(update_from_bee)
 	
 func _get_camera_zoom() -> float:
@@ -487,7 +527,7 @@ func _get_camera_zoom() -> float:
 	return maxf(camera.zoom.x, camera.zoom.y)
 
 func _can_start_drag() -> bool:
-	return not Globals.is_night and _state == BeeState.AWAKE and _get_camera_zoom() > DRAG_MIN_ZOOM + DRAG_ZOOM_EPSILON
+	return not Globals.is_night and _state == BeeState.AWAKE and not SmokerManager.is_active and _get_camera_zoom() > DRAG_MIN_ZOOM + DRAG_ZOOM_EPSILON
 
 func _on_button_button_down() -> void:
 	if not _can_start_drag():
@@ -506,7 +546,7 @@ func _on_button_button_up() -> void:
 		_show_tooltip()
 
 func _on_area_entered(area: Area2D) -> void:
-	if _state != BeeState.AWAKE or Globals.is_night:
+	if _state != BeeState.AWAKE or Globals.is_night or SmokerManager.is_active:
 		return
 	if is_merging or MergeManager.is_merging_all:
 		return

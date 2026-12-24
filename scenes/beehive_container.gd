@@ -40,6 +40,8 @@ func _hive_has_bee_name(hive, candidate: String) -> bool:
 	return false
 
 func _on_shop_beehive_beehive_spawn() -> void:
+	if SmokerManager.is_active:
+		return
 	if not Globals.can_buy_hive():
 		return
 	if Globals.beehive == 0:
