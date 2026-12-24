@@ -35,8 +35,8 @@ const LIGHT_RAY2_DAY := 0.35
 const LIGHT_RAY2_NIGHT := 0.18
 const LIGHT_SPEED_DAY := 1.0
 const LIGHT_SPEED_NIGHT := 0.35
-const MUSIC_NIGHT_START := 0.42
-const MUSIC_DAY_START := 0.0
+const MUSIC_NIGHT_START := 0.55
+const MUSIC_DAY_START := 0.95
 const MUSIC_LEVEL_DB := -10.0
 const MUSIC_NIGHT_LEVEL_DB := 18.5
 const MUSIC_SILENCE_DB := -60.0
@@ -44,9 +44,9 @@ const MUSIC_CROSSFADE_DURATION := 2.5
 const NIGHT_MUSIC_PATH := "res://sounds/NIGHTTIME_AMBIENCE.wav"
 const GLOW_COLOR_DAY := Color(1.0, 0.80, 0.65, 1.0)
 const GLOW_COLOR_NIGHT := Color(0.70, 0.82, 1.0, 1.0)
-const GLOW_NIGHT_START := 0.48
-const GLOW_NIGHT_FULL := 0.52
-const GLOW_DAY_START := 0.98
+const GLOW_NIGHT_START := 0.53
+const GLOW_NIGHT_FULL := 0.57
+const GLOW_DAY_START := 0.95
 
 var _background_rect: TextureRect
 var _light_material: ShaderMaterial
@@ -133,7 +133,7 @@ func _make_looped_stream(source: AudioStream) -> AudioStream:
 	return stream
 
 func _is_night_music_time(t: float) -> bool:
-	return t >= MUSIC_NIGHT_START or t < MUSIC_DAY_START
+	return t >= MUSIC_NIGHT_START and t < MUSIC_DAY_START
 
 func _update_music_mode() -> void:
 	var want_night := _is_night_music_time(Globals.day_time)

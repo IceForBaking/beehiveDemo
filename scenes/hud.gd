@@ -44,6 +44,7 @@ const CAMERA_LIMIT_BOTTOM_MIN := 651.0
 @onready var honey_shop: HBoxContainer = $HoneyShop
 @onready var data_int: VBoxContainer = $BeehiveUI/DataInt
 @onready var dev_cont: HBoxContainer = $DevCont
+@onready var debug_label: Label = $DevCont/DevDebugLabel
 
 var panel_tween: Tween
 var hum_tween: Tween
@@ -171,6 +172,41 @@ func update_selected_hive_counts() -> void:
 
 func _process(_delta: float) -> void:
 	_clamp_camera_to_world()
+	_update_debug_label()
+
+func _update_debug_label() -> void:
+	if debug_label == null:
+		return
+	var active := 0
+	var sleeping := 0
+	var transit := 0
+	for hive in Globals.get_hives():
+		if hive == null or not is_instance_valid(hive):
+			continue
+		for bee in hive.bees:
+			if bee == null or not is_instance_valid(bee) or bee.is_queued_for_deletion():
+				continue
+			if bee._state == Bee.BeeState.AWAKE:
+				active += 1
+			elif bee._state == Bee.BeeState.SLEEPING:
+				sleeping += 1
+			elif bee._state == Bee.BeeState.FLYING_TO_HIVE or bee._state == Bee.BeeState.WAKING:
+				transit += 1
+	var night_text := "true" if Globals.is_night else "false"
+	debug_label.text = "day_time: %.3f  is_night: %s\nactive: %d  sleeping: %d  transit: %d\nwake: %.2f-%.2f (guard %.2f) | sleep: %.2f-%.2f | night: %.2f-%.2f" % [
+		Globals.day_time,
+		night_text,
+		active,
+		sleeping,
+		transit,
+		Globals.WAKE_THRESHOLD_MIN,
+		Globals.WAKE_THRESHOLD_MAX,
+		Globals.MORNING_PHASE_END,
+		Globals.EVENING_PHASE_START,
+		Globals.SLEEP_THRESHOLD_MAX,
+		Globals.NIGHT_START,
+		Globals.DAWN_START
+	]
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:

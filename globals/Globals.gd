@@ -7,11 +7,13 @@ const HIVE_UPGRADE_COST := {1: 150, 2: 400, 3: 1000}
 
 const DAY_DURATION := 100.0
 const NIGHT_DURATION := 30.0
-const DAY_NIGHT_THRESHOLD := 0.5
-const EVENING_PHASE_START := 0.41
-const MORNING_PHASE_END := 0.10
-const SLEEP_THRESHOLD_MAX := 0.49
-const WAKE_THRESHOLD_MAX := 0.09
+const NIGHT_START := 0.55
+const DAWN_START := 0.95
+const EVENING_PHASE_START := 0.40
+const MORNING_PHASE_END := 0.0
+const SLEEP_THRESHOLD_MAX := 0.53
+const WAKE_THRESHOLD_MIN := 0.93
+const WAKE_THRESHOLD_MAX := 1.0
 
 var honey_points := 0
 var for_sell_honey := 10
@@ -38,11 +40,11 @@ func _process(delta: float) -> void:
 	advance_day_time(delta)
 
 func advance_day_time(delta: float) -> void:
-	var rate := 0.5 / DAY_DURATION if day_time < DAY_NIGHT_THRESHOLD else 0.5 / NIGHT_DURATION
+	var rate := NIGHT_START / DAY_DURATION if day_time < NIGHT_START else (1.0 - NIGHT_START) / NIGHT_DURATION
 	day_time = fmod(day_time + delta * rate, 1.0)
 	if day_time < 0.0:
 		day_time += 1.0
-	var now_night := day_time >= DAY_NIGHT_THRESHOLD
+	var now_night := day_time >= NIGHT_START and day_time < DAWN_START
 	if now_night != is_night:
 		is_night = now_night
 		EventBus.day_night_changed.emit(is_night)

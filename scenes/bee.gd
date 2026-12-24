@@ -24,8 +24,17 @@ const SPAWN_ELLIPSE_RADIUS_Y_MIN := 40.0
 const SPAWN_ELLIPSE_RADIUS_Y_MAX := 60.0
 const SPAWN_Y_OFFSET_MIN := -60.0
 const SPAWN_Y_OFFSET_MAX := 20.0
-const WAKE_FLY_DURATION := 0.6
+const WAKE_FLY_DURATION := 0.9
 const WAKE_FADE_DURATION := 0.2
+const WAKE_START_DELAY_MIN := 0.2
+const WAKE_START_DELAY_MAX := 0.4
+const CENTER_SHIFT_INTERVAL_MIN := 5.0
+const CENTER_SHIFT_INTERVAL_MAX := 10.0
+const CENTER_SHIFT_TAU := 1.8
+const CENTER_SHIFT_ARRIVE_DISTANCE := 1.0
+const CENTER_BOUNDS_MARGIN_X := 30.0
+const CENTER_BOUNDS_MARGIN_Y := 20.0
+const CENTER_WORLD_MARGIN := 40.0
 
 var bee_name: String = ""
 var is_dragging = false
@@ -38,7 +47,9 @@ var _state_tween: Tween
 var _sleep_threshold := 0.5
 var _wake_threshold := 0.0
 var _spawn_position_set := false
-var _slept_in_evening := false
+var _center_target := Vector2.ZERO
+var _center_shift_timer := 0.0
+var _center_shifting := false
 
 var time := 0.0
 var speed := randf_range(1.2, 2.0)  
@@ -70,8 +81,10 @@ var _mod_time := 0.0
 var _hum_active_self := false
 
 func _ready() -> void:
-	_sleep_threshold = randf_range(Globals.EVENING_PHASE_START, Globals.SLEEP_THRESHOLD_MAX)
-	_wake_threshold = randf_range(0.0, Globals.WAKE_THRESHOLD_MAX)
+	_sleep_threshold = Globals.SLEEP_THRESHOLD_MAX - (Globals.SLEEP_THRESHOLD_MAX - Globals.EVENING_PHASE_START) * pow(randf(), 2.0)
+	_wake_threshold = Globals.WAKE_THRESHOLD_MIN + (Globals.WAKE_THRESHOLD_MAX - Globals.WAKE_THRESHOLD_MIN) * (1.0 - pow(randf(), 2.0))
+	_center_shift_timer = randf_range(CENTER_SHIFT_INTERVAL_MIN, CENTER_SHIFT_INTERVAL_MAX)
+	_center_target = center
 	tooltip = get_node_or_null("Tooltip")
 	var button = get_node_or_null("Button")
 	if button != null:
@@ -86,22 +99,25 @@ func _ready() -> void:
 func _on_day_night_changed(is_night: bool) -> void:
 	if is_night:
 		go_to_sleep()
+	elif _state == BeeState.AWAKE:
+		_stop_timer()
+		if harvest_timer != null:
+			harvest_timer.start()
+		_start_hum_delayed()
 
 func _update_sleep_cycle() -> void:
+	var t: float = Globals.day_time
 	if _state == BeeState.AWAKE:
 		if is_merging:
 			return
-		if Globals.is_night or Globals.day_time >= _sleep_threshold:
+		if (t >= _sleep_threshold and t < Globals.NIGHT_START) or (Globals.is_night and t < Globals.WAKE_THRESHOLD_MIN):
 			go_to_sleep()
 	elif _state == BeeState.SLEEPING:
-		if Globals.is_night:
+		if t >= Globals.EVENING_PHASE_START:
+			if t >= _wake_threshold:
+				wake_up()
 			return
-		var t: float = Globals.day_time
-		if t < Globals.EVENING_PHASE_START:
-			_slept_in_evening = false
-		if _slept_in_evening and t >= Globals.EVENING_PHASE_START:
-			return
-		if t >= _wake_threshold or t >= Globals.MORNING_PHASE_END:
+		if t >= Globals.MORNING_PHASE_END:
 			wake_up()
 
 func is_awake() -> bool:
@@ -134,6 +150,8 @@ static func get_hive_spawn_position(target_hive) -> Vector2:
 func place_at_spawn(world_pos: Vector2) -> void:
 	global_position = world_pos
 	center = position
+	_center_target = center
+	_center_shifting = false
 	_spawn_position_set = true
 
 func _get_flight_position() -> Vector2:
@@ -172,7 +190,8 @@ func _can_hum() -> bool:
 
 func _enter_sleep_immediately() -> void:
 	_state = BeeState.SLEEPING
-	_slept_in_evening = true
+	_center_shifting = false
+	_center_target = center
 	monitoring = false
 	monitorable = false
 	_set_button_disabled(true)
@@ -193,7 +212,8 @@ func go_to_sleep() -> void:
 	if not _spawn_position_set and hive != null and is_instance_valid(hive):
 		place_at_spawn(get_hive_spawn_position(hive))
 	_state = BeeState.FLYING_TO_HIVE
-	_slept_in_evening = true
+	_center_shifting = false
+	_center_target = center
 	_release_drag()
 	_stop_timer()
 	_stop_hum()
@@ -225,11 +245,13 @@ func _apply_sleep_rotation(t: float, start_angle: float, target_angle: float) ->
 	rotation = lerp_angle(start_angle, target_angle, t)
 
 func wake_up() -> void:
-	if Globals.is_night:
+	if Globals.is_night and Globals.day_time < Globals.WAKE_THRESHOLD_MIN:
 		return
 	if _state == BeeState.AWAKE or _state == BeeState.WAKING:
 		return
-	_slept_in_evening = false
+	_center_shifting = false
+	_center_target = center
+	_center_shift_timer = randf_range(CENTER_SHIFT_INTERVAL_MIN, CENTER_SHIFT_INTERVAL_MAX)
 	_state = BeeState.WAKING
 	monitorable = true
 	var entrance := _get_hive_entrance()
@@ -239,6 +261,7 @@ func wake_up() -> void:
 	var target := _get_flight_position()
 	_state_tween = create_tween()
 	_state_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_state_tween.tween_interval(randf_range(WAKE_START_DELAY_MIN, WAKE_START_DELAY_MAX))
 	_state_tween.tween_property(self, "modulate:a", 1.0, WAKE_FADE_DURATION)
 	_state_tween.parallel().tween_property(self, "global_position", target, WAKE_FLY_DURATION)
 	await _state_tween.finished
@@ -345,6 +368,80 @@ func _on_button_mouse_exited() -> void:
 	tooltip_hovered = false
 	_hide_tooltip()
 
+func _update_center_shift(delta: float) -> void:
+	if _state != BeeState.AWAKE or is_dragging or is_merging:
+		return
+	if _center_shifting:
+		center = center.lerp(_center_target, 1.0 - exp(-delta / CENTER_SHIFT_TAU))
+		if center.distance_to(_center_target) <= CENTER_SHIFT_ARRIVE_DISTANCE:
+			center = _center_target
+			_center_shifting = false
+		return
+	_center_shift_timer -= delta
+	if _center_shift_timer <= 0.0:
+		_center_target = _pick_center_target()
+		_center_shifting = true
+		_center_shift_timer = randf_range(CENTER_SHIFT_INTERVAL_MIN, CENTER_SHIFT_INTERVAL_MAX)
+
+func _pick_center_target() -> Vector2:
+	var hives := Globals.get_hives()
+	if hives.is_empty():
+		return center
+	var has_bounds := false
+	var bounds := Rect2()
+	for hive in hives:
+		if hive == null or not is_instance_valid(hive):
+			continue
+		var hive_rect: Rect2
+		if hive is Control:
+			hive_rect = hive.get_global_rect()
+		else:
+			hive_rect = Rect2(hive.global_position, Vector2(120.0, 135.0))
+		if hive_rect.size.x <= 0.0 or hive_rect.size.y <= 0.0:
+			continue
+		if not has_bounds:
+			bounds = hive_rect
+			has_bounds = true
+		else:
+			bounds = bounds.merge(hive_rect)
+	if not has_bounds:
+		return center
+	bounds = bounds.grow_individual(
+		CENTER_BOUNDS_MARGIN_X,
+		CENTER_BOUNDS_MARGIN_Y,
+		CENTER_BOUNDS_MARGIN_X,
+		CENTER_BOUNDS_MARGIN_Y
+	)
+	var safe_rect := _get_world_safe_rect_global()
+	if safe_rect.size.x > 0.0 and safe_rect.size.y > 0.0:
+		bounds = bounds.intersection(safe_rect)
+		if bounds.size.x <= 0.0 or bounds.size.y <= 0.0:
+			bounds = safe_rect
+	var global_point := Vector2(
+		randf_range(bounds.position.x, bounds.end.x),
+		randf_range(bounds.position.y, bounds.end.y)
+	)
+	return _global_to_parent_local(global_point)
+
+func _get_world_safe_rect_global() -> Rect2:
+	var rect := Rect2()
+	var world := get_tree().current_scene
+	if world != null:
+		var background := world.get_node_or_null("HUD/TextureRect")
+		if background is Control:
+			rect = (background as Control).get_global_rect()
+	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+		rect = get_viewport().get_visible_rect()
+	if rect.size.x <= CENTER_WORLD_MARGIN * 2.0 or rect.size.y <= CENTER_WORLD_MARGIN * 2.0:
+		return rect
+	return rect.grow(-CENTER_WORLD_MARGIN)
+
+func _global_to_parent_local(global_point: Vector2) -> Vector2:
+	var parent_node := get_parent()
+	if parent_node is CanvasItem:
+		return (parent_node as CanvasItem).get_global_transform().affine_inverse() * global_point
+	return global_point
+
 func _process(delta):
 	_update_sleep_cycle()
 	if _state != BeeState.AWAKE:
@@ -360,6 +457,7 @@ func _process(delta):
 	else:
 		monitoring = false
 		randomize()
+		_update_center_shift(delta)
 		time += delta * Globals.bee_speed
 		var x = a_size * sin(time)
 		var y = b_size * sin(time) * cos(time)

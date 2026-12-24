@@ -1067,6 +1067,7 @@ text = "▶"
 [node name="DevCont" type="HBoxContainer" parent="HUD" unique_id=1579806017]
 offset_right = 40.0
 offset_bottom = 40.0
+mouse_filter = 2
 
 [node name="Button" type="Button" parent="HUD/DevCont" unique_id=937640049]
 layout_mode = 2
@@ -1074,6 +1075,15 @@ text = "Coins
 
 "
 script = ExtResource("15_dss4m")
+
+[node name="DevDebugLabel" type="Label" parent="HUD/DevCont"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 14
+text = "day_time: 0.000  is_night: false
+active: 0  sleeping: 0  transit: 0
+wake: 0.93-1.00 (guard 0.00) | sleep: 0.40-0.53 | night: 0.55-0.95"
+vertical_alignment = 1
 
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1412169842]
 stream = ExtResource("14_o8fc1")
