@@ -38,6 +38,7 @@ var _state_tween: Tween
 var _sleep_threshold := 0.5
 var _wake_threshold := 0.0
 var _spawn_position_set := false
+var _slept_in_evening := false
 
 var time := 0.0
 var speed := randf_range(1.2, 2.0)  
@@ -96,7 +97,9 @@ func _update_sleep_cycle() -> void:
 		if Globals.is_night:
 			return
 		var t: float = Globals.day_time
-		if t >= Globals.EVENING_PHASE_START:
+		if t < Globals.EVENING_PHASE_START:
+			_slept_in_evening = false
+		if _slept_in_evening and t >= Globals.EVENING_PHASE_START:
 			return
 		if t >= _wake_threshold or t >= Globals.MORNING_PHASE_END:
 			wake_up()
@@ -169,6 +172,7 @@ func _can_hum() -> bool:
 
 func _enter_sleep_immediately() -> void:
 	_state = BeeState.SLEEPING
+	_slept_in_evening = true
 	monitoring = false
 	monitorable = false
 	_set_button_disabled(true)
@@ -189,6 +193,7 @@ func go_to_sleep() -> void:
 	if not _spawn_position_set and hive != null and is_instance_valid(hive):
 		place_at_spawn(get_hive_spawn_position(hive))
 	_state = BeeState.FLYING_TO_HIVE
+	_slept_in_evening = true
 	_release_drag()
 	_stop_timer()
 	_stop_hum()
@@ -224,6 +229,7 @@ func wake_up() -> void:
 		return
 	if _state == BeeState.AWAKE or _state == BeeState.WAKING:
 		return
+	_slept_in_evening = false
 	_state = BeeState.WAKING
 	monitorable = true
 	var entrance := _get_hive_entrance()
