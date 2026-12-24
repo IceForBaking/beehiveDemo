@@ -31,6 +31,8 @@
 [ext_resource type="AudioStream" uid="uid://0xl7mool5vdm" path="res://sounds/Highlight.wav" id="27_highlight"]
 [ext_resource type="AudioStream" uid="uid://b7w0ypwq1g41v" path="res://sounds/Clicked_Out.wav" id="28_clickedout"]
 [ext_resource type="AudioStream" uid="uid://4ym1cjb6dtqf" path="res://sounds/Dialogue_Blip.wav" id="29_dialogueblip"]
+[ext_resource type="Script" uid="uid://bpbnqmwxboqri" path="res://scenes/time_of_day_widget.gd" id="30_tod_script"]
+[ext_resource type="Shader" uid="uid://7eglereq0kx2" path="res://shaders/time_of_day_icon.gdshader" id="32_tod_icon"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_k0juu"]
 shader = ExtResource("2_4wyf3")
@@ -521,6 +523,37 @@ corner_radius_bottom_left = 14
 shadow_color = Color(0, 0, 0, 0.25)
 shadow_size = 8
 shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_tod"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tod_icon"]
+shader = ExtResource("32_tod_icon")
+shader_parameter/day_time = 0.05
+shader_parameter/night_start = 0.55
+shader_parameter/dawn_start = 0.95
+shader_parameter/rect_size = Vector2(56, 56)
+shader_parameter/overall_alpha = 0.92
+shader_parameter/border_color = Color(0.9, 0.92, 0.95, 0.42)
+shader_parameter/progress_color = Color(0.95, 0.93, 0.86, 0.95)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tod_info"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.13, 0.11, 0.09, 0.72)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.9, 0.92, 0.95, 0.42)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+shadow_color = Color(0, 0, 0, 0.22)
+shadow_size = 5
+shadow_offset = Vector2(0, 2)
 
 [node name="World" type="Node2D" unique_id=1935006409]
 script = ExtResource("1_jhx03")
@@ -1065,8 +1098,10 @@ theme_override_styles/focus = SubResource("StyleBoxEmpty_817gm")
 text = "▶"
 
 [node name="DevCont" type="HBoxContainer" parent="HUD" unique_id=1579806017]
+visible = false
+offset_top = 54.0
 offset_right = 40.0
-offset_bottom = 40.0
+offset_bottom = 94.0
 mouse_filter = 2
 
 [node name="Button" type="Button" parent="HUD/DevCont" unique_id=937640049]
@@ -1076,13 +1111,74 @@ text = "Coins
 "
 script = ExtResource("15_dss4m")
 
-[node name="DevDebugLabel" type="Label" parent="HUD/DevCont"]
+[node name="DevDebugLabel" type="Label" parent="HUD/DevCont" unique_id=1781975705]
 layout_mode = 2
-mouse_filter = 2
 theme_override_font_sizes/font_size = 14
 text = "day_time: 0.000  is_night: false
 active: 0  sleeping: 0  transit: 0
 wake: 0.93-1.00 (guard 0.00) | sleep: 0.40-0.53 | night: 0.55-0.95"
+vertical_alignment = 1
+
+[node name="TimeOfDayWidget" type="Control" parent="HUD" unique_id=692718595]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("30_tod_script")
+
+[node name="CompactButton" type="Button" parent="HUD/TimeOfDayWidget" unique_id=1432960892]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -66.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = 66.0
+grow_horizontal = 0
+tooltip_text = "Показать время суток"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_tod")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_tod")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_tod")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_tod")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_tod")
+
+[node name="CompactIcon" type="ColorRect" parent="HUD/TimeOfDayWidget/CompactButton" unique_id=1632138489]
+material = SubResource("ShaderMaterial_tod_icon")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="InfoPanel" type="PanelContainer" parent="HUD/TimeOfDayWidget" unique_id=2114065483]
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -268.0
+offset_top = 10.0
+offset_right = -76.0
+offset_bottom = 66.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_tod_info")
+
+[node name="InfoLabel" type="Label" parent="HUD/TimeOfDayWidget/InfoPanel" unique_id=1279418556]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.9, 0.95)
+theme_override_font_sizes/font_size = 15
+text = "Понедельник
+Завтра: —"
+horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1412169842]

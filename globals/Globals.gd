@@ -15,6 +15,11 @@ const SLEEP_THRESHOLD_MAX := 0.53
 const WAKE_THRESHOLD_MIN := 0.93
 const WAKE_THRESHOLD_MAX := 1.0
 
+const WEATHER_LIST: Array[String] = ["Солнечно", "Облачно", "Дождь", "Ветер", "Туман", "Гроза"]
+
+var day_count: int = 0
+var weather_forecast: String = ""
+
 var honey_points := 0
 var for_sell_honey := 10
 
@@ -36,18 +41,31 @@ var selected_hive = null
 
 var is_dragging = false
 
+func _ready() -> void:
+	if weather_forecast.is_empty():
+		weather_forecast = _pick_weather()
+
 func _process(delta: float) -> void:
 	advance_day_time(delta)
 
 func advance_day_time(delta: float) -> void:
+	var prev_time := day_time
 	var rate := NIGHT_START / DAY_DURATION if day_time < NIGHT_START else (1.0 - NIGHT_START) / NIGHT_DURATION
 	day_time = fmod(day_time + delta * rate, 1.0)
 	if day_time < 0.0:
 		day_time += 1.0
+	if day_time < prev_time:
+		day_count += 1
+		weather_forecast = _pick_weather()
 	var now_night := day_time >= NIGHT_START and day_time < DAWN_START
 	if now_night != is_night:
 		is_night = now_night
 		EventBus.day_night_changed.emit(is_night)
+
+func _pick_weather() -> String:
+	if WEATHER_LIST.is_empty():
+		return ""
+	return WEATHER_LIST[randi() % WEATHER_LIST.size()]
 
 func honey_points_update(amount: int):
 	honey_points += amount
