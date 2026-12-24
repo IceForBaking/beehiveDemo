@@ -44,9 +44,9 @@ const MUSIC_CROSSFADE_DURATION := 2.5
 const NIGHT_MUSIC_PATH := "res://sounds/NIGHTTIME_AMBIENCE.wav"
 const GLOW_COLOR_DAY := Color(1.0, 0.80, 0.65, 1.0)
 const GLOW_COLOR_NIGHT := Color(0.70, 0.82, 1.0, 1.0)
-const GLOW_NIGHT_START := 0.42
-const GLOW_NIGHT_FULL := 0.50
-const GLOW_DAY_START := 0.90
+const GLOW_NIGHT_START := 0.48
+const GLOW_NIGHT_FULL := 0.52
+const GLOW_DAY_START := 0.98
 
 var _background_rect: TextureRect
 var _light_material: ShaderMaterial

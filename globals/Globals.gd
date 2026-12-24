@@ -8,10 +8,10 @@ const HIVE_UPGRADE_COST := {1: 150, 2: 400, 3: 1000}
 const DAY_DURATION := 100.0
 const NIGHT_DURATION := 30.0
 const DAY_NIGHT_THRESHOLD := 0.5
-const EVENING_PHASE_START := 0.40
-const MORNING_PHASE_END := 0.07
-const SLEEP_THRESHOLD_MAX := 0.48
-const WAKE_THRESHOLD_MAX := 0.06
+const EVENING_PHASE_START := 0.45
+const MORNING_PHASE_END := 0.04
+const SLEEP_THRESHOLD_MAX := 0.49
+const WAKE_THRESHOLD_MAX := 0.03
 
 var honey_points := 0
 var for_sell_honey := 10
