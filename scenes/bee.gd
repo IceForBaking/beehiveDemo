@@ -265,6 +265,9 @@ func wake_up() -> void:
 	visible = true
 	modulate.a = 0.0
 	var target := _get_flight_position()
+	var direction := target - entrance
+	if direction.length_squared() > 0.0001:
+		rotation = direction.angle()
 	_state_tween = create_tween()
 	_state_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_state_tween.tween_interval(randf_range(WAKE_START_DELAY_MIN, WAKE_START_DELAY_MAX))
