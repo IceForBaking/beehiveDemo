@@ -32,6 +32,10 @@ var used_cells := 0
 var bees: Array = []
 var stress: float = 0.0
 var is_overstressed := false
+var is_being_smoked := false
+var _smoke_generation := 0
+var _pending_smoke_hides: Dictionary = {}
+var _pending_smoke_wakes: Dictionary = {}
 var stress_source_multipliers: Dictionary = {}
 var stress_relief_multipliers: Dictionary = {}
 var _time_since_tap: float = 0.0
@@ -64,6 +68,117 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_tick_stress(delta)
+	if is_being_smoked:
+		_hide_bees_for_smoke()
+
+func set_smoked(active: bool) -> void:
+	if is_being_smoked == active:
+		return
+	is_being_smoked = active
+	_smoke_generation += 1
+	_pending_smoke_hides.clear()
+	_pending_smoke_wakes.clear()
+	if active:
+		_apply_smoke_avoid_to_foreign_bees()
+		_hide_bees_for_smoke()
+	else:
+		_wake_bees_from_smoke()
+		_release_foreign_bees_from_smoke()
+
+func _hide_bees_for_smoke() -> void:
+	if Globals.is_night:
+		return
+	var zone: Rect2 = SmokerManager.get_smoke_zone_rect(self)
+	if zone.size.x <= 0.0 or zone.size.y <= 0.0:
+		return
+	_apply_smoke_avoid_to_foreign_bees(zone)
+	for bee in bees.duplicate():
+		if bee == null or not is_instance_valid(bee):
+			continue
+		if bee._state != bee.BeeState.AWAKE:
+			continue
+		if bee.is_merging or bee.is_dragging or not bee.visible:
+			continue
+		if not zone.has_point(bee.global_position):
+			continue
+		var id: int = bee.get_instance_id()
+		if _pending_smoke_hides.has(id):
+			continue
+		_pending_smoke_hides[id] = true
+		_schedule_smoke_hide(bee, id, _smoke_generation)
+
+func _apply_smoke_avoid_to_foreign_bees(zone: Rect2 = Rect2()) -> void:
+	if zone.size.x <= 0.0 or zone.size.y <= 0.0:
+		zone = SmokerManager.get_smoke_zone_rect(self)
+	if zone.size.x <= 0.0 or zone.size.y <= 0.0:
+		return
+	for other in Globals.get_hives():
+		if other == null or not is_instance_valid(other) or other == self:
+			continue
+		for bee in other.bees:
+			if bee == null or not is_instance_valid(bee) or bee.is_queued_for_deletion():
+				continue
+			if bees.has(bee):
+				continue
+			if bee.has_method("set_smoke_avoid_zone"):
+				bee.set_smoke_avoid_zone(zone)
+
+func _release_foreign_bees_from_smoke() -> void:
+	for other in Globals.get_hives():
+		if other == null or not is_instance_valid(other) or other == self:
+			continue
+		for bee in other.bees:
+			if bee == null or not is_instance_valid(bee) or bee.is_queued_for_deletion():
+				continue
+			if bee.has_method("clear_smoke_avoid_zone"):
+				bee.clear_smoke_avoid_zone()
+
+func _schedule_smoke_hide(bee, id: int, generation: int) -> void:
+	await get_tree().create_timer(randf_range(0.0, 0.5)).timeout
+	if not is_instance_valid(self) or not is_inside_tree():
+		return
+	if generation != _smoke_generation or not is_being_smoked:
+		return
+	_pending_smoke_hides.erase(id)
+	if bee == null or not is_instance_valid(bee):
+		return
+	if not bees.has(bee):
+		return
+	if Globals.is_night:
+		return
+	var zone: Rect2 = SmokerManager.get_smoke_zone_rect(self)
+	if zone.size.x <= 0.0 or zone.size.y <= 0.0 or not zone.has_point(bee.global_position):
+		return
+	if bee.is_merging or bee.is_dragging:
+		return
+	if bee.has_method("hide_from_smoke"):
+		bee.hide_from_smoke()
+
+func _wake_bees_from_smoke() -> void:
+	for bee in bees.duplicate():
+		if bee == null or not is_instance_valid(bee):
+			continue
+		if bee._state != bee.BeeState.HIDING and bee._state != bee.BeeState.HIDDEN:
+			continue
+		var id: int = bee.get_instance_id()
+		if _pending_smoke_wakes.has(id):
+			continue
+		_pending_smoke_wakes[id] = true
+		_schedule_smoke_wake(bee, id, _smoke_generation)
+
+func _schedule_smoke_wake(bee, id: int, generation: int) -> void:
+	await get_tree().create_timer(randf_range(0.0, 0.5)).timeout
+	if not is_instance_valid(self) or not is_inside_tree():
+		return
+	if generation != _smoke_generation or is_being_smoked:
+		return
+	_pending_smoke_wakes.erase(id)
+	if bee == null or not is_instance_valid(bee):
+		return
+	if not bees.has(bee):
+		return
+	if bee.has_method("wake_from_smoke"):
+		bee.wake_from_smoke()
 
 func _tick_stress(delta: float) -> void:
 	_clock += delta
@@ -94,13 +209,15 @@ func _apply_stress(delta_stress: float) -> void:
 		return
 	var previous := stress
 	stress = clampf(stress + delta_stress, 0.0, Globals.STRESS_MAX)
-	if not is_equal_approx(previous, stress):
-		EventBus.hive_stress_changed.emit(self, stress)
-		_update_stress_indicator()
 	if delta_stress > 0.0 and previous < Globals.STRESS_MAX and stress >= Globals.STRESS_MAX:
 		_enter_overstress()
 	if is_overstressed and stress <= Globals.STRESS_OVERSTRESS_RECOVERY:
 		_exit_overstress()
+	if delta_stress < 0.0 and bees.is_empty() and stress <= Globals.STRESS_OVERSTRESS_RECOVERY:
+		stress = 0.0
+	if not is_equal_approx(previous, stress):
+		EventBus.hive_stress_changed.emit(self, stress)
+		_update_stress_indicator()
 
 func _enter_overstress() -> void:
 	if is_overstressed:
@@ -129,6 +246,7 @@ func _get_bee_loss_count(bee_count: int) -> int:
 	var lose := int(floor(exact))
 	if randf() < exact - float(lose):
 		lose += 1
+	lose = maxi(lose, 1)
 	return clampi(lose, 0, bee_count)
 
 func _apply_bee_loss() -> void:
@@ -173,7 +291,7 @@ func _register_tap_stress() -> void:
 
 func _should_show_stress_indicator() -> bool:
 	if bees.is_empty():
-		return false
+		return is_overstressed or stress > Globals.STRESS_OVERSTRESS_RECOVERY
 	return _is_selected or SmokerManager.is_active or is_overstressed
 
 func _update_stress_indicator() -> void:

@@ -14,6 +14,8 @@ enum BeeState {
 	SLEEPING,
 	WAKING,
 	FLEEING,
+	HIDING,
+	HIDDEN,
 }
 
 const FLEE_DURATION := 1.0
@@ -41,6 +43,13 @@ const CENTER_SHIFT_ARRIVE_DISTANCE := 1.0
 const CENTER_BOUNDS_MARGIN_X := 30.0
 const CENTER_BOUNDS_MARGIN_Y := 20.0
 const CENTER_WORLD_MARGIN := 40.0
+const SMOKE_ENVELOPE_BUFFER := 8.0
+const SMOKE_AVOID_EXTRA_DISTANCE := 32.0
+const SMOKE_RELEASE_SHIFT_DELAY_MIN := 0.2
+const SMOKE_RELEASE_SHIFT_DELAY_MAX := 1.2
+const SMOKE_AVOID_DIRECTION_OFFSETS_DEG: Array[float] = [
+	0.0, 30.0, -30.0, 60.0, -60.0, 90.0, -90.0, 120.0, -120.0, 150.0, -150.0, 180.0,
+]
 
 var bee_name: String = ""
 var is_dragging = false
@@ -56,6 +65,8 @@ var _spawn_position_set := false
 var _center_target := Vector2.ZERO
 var _center_shift_timer := 0.0
 var _center_shifting := false
+var _has_smoke_avoid := false
+var _smoke_avoid_zone := Rect2()
 
 var time := 0.0
 var speed := randf_range(1.2, 2.0)  
@@ -213,6 +224,9 @@ func _enter_sleep_immediately() -> void:
 func go_to_sleep() -> void:
 	if _state == BeeState.SLEEPING or _state == BeeState.FLYING_TO_HIVE or _state == BeeState.FLEEING:
 		return
+	if _state == BeeState.HIDING or _state == BeeState.HIDDEN:
+		_enter_sleep_from_hidden()
+		return
 	if is_merging:
 		return
 	if not _spawn_position_set and hive != null and is_instance_valid(hive):
@@ -250,6 +264,101 @@ func go_to_sleep() -> void:
 func _apply_sleep_rotation(t: float, start_angle: float, target_angle: float) -> void:
 	rotation = lerp_angle(start_angle, target_angle, t)
 
+func _kill_state_tween() -> void:
+	if _state_tween != null and _state_tween.is_valid():
+		_state_tween.kill()
+
+func _enter_sleep_from_hidden() -> void:
+	_kill_state_tween()
+	_state = BeeState.SLEEPING
+	_center_shifting = false
+	_center_target = center
+	monitoring = false
+	monitorable = false
+	_set_button_disabled(true)
+	_stop_timer()
+	_stop_hum()
+	_hide_tooltip()
+	if hive != null and is_instance_valid(hive):
+		global_position = _get_hive_entrance()
+	modulate.a = 0.0
+	visible = false
+
+func hide_from_smoke() -> void:
+	if Globals.is_night:
+		return
+	if _state != BeeState.AWAKE:
+		return
+	if is_merging or is_dragging or not visible:
+		return
+	_state = BeeState.HIDING
+	_center_shifting = false
+	_center_target = center
+	_stop_timer()
+	_stop_hum()
+	_hide_tooltip()
+	_set_button_disabled(true)
+	monitoring = false
+	monitorable = false
+	_kill_state_tween()
+	var entrance := _get_hive_entrance()
+	var direction := entrance - global_position
+	var start_rotation := rotation
+	_state_tween = create_tween()
+	_state_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	_state_tween.tween_property(self, "global_position", entrance, SLEEP_FLY_DURATION)
+	if direction.length_squared() > 0.0001:
+		_state_tween.parallel().tween_method(
+			_apply_sleep_rotation.bind(start_rotation, direction.angle()),
+			0.0, 1.0, SLEEP_TURN_DURATION
+		)
+	_state_tween.tween_property(self, "modulate:a", 0.0, SLEEP_FADE_DURATION)
+	await _state_tween.finished
+	if _state != BeeState.HIDING:
+		return
+	global_position = entrance
+	modulate.a = 0.0
+	visible = false
+	_state = BeeState.HIDDEN
+
+func wake_from_smoke() -> void:
+	if _state != BeeState.HIDING and _state != BeeState.HIDDEN:
+		return
+	if Globals.is_night:
+		_enter_sleep_from_hidden()
+		return
+	var from_hidden: bool = _state == BeeState.HIDDEN
+	_kill_state_tween()
+	_state = BeeState.WAKING
+	monitorable = true
+	visible = true
+	if from_hidden:
+		global_position = _get_hive_entrance()
+		modulate.a = 0.0
+	var target := _get_flight_position()
+	var direction := target - global_position
+	if direction.length_squared() > 0.0001:
+		rotation = direction.angle()
+	_state_tween = create_tween()
+	_state_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if from_hidden:
+		_state_tween.tween_interval(randf_range(WAKE_START_DELAY_MIN, WAKE_START_DELAY_MAX))
+	_state_tween.tween_property(self, "modulate:a", 1.0, WAKE_FADE_DURATION)
+	_state_tween.parallel().tween_property(self, "global_position", target, WAKE_FLY_DURATION)
+	await _state_tween.finished
+	if _state != BeeState.WAKING:
+		return
+	global_position = target
+	modulate.a = 1.0
+	_set_button_disabled(false)
+	_state = BeeState.AWAKE
+	if not Globals.is_night:
+		_stop_timer()
+		harvest_timer.start()
+		_start_hum_delayed()
+	if hive != null and is_instance_valid(hive) and hive.is_being_smoked:
+		hide_from_smoke()
+
 func wake_up() -> void:
 	if Globals.is_night and Globals.day_time < Globals.WAKE_THRESHOLD_MIN:
 		return
@@ -284,6 +393,8 @@ func wake_up() -> void:
 		_stop_timer()
 		harvest_timer.start()
 		_start_hum_delayed()
+	if hive != null and is_instance_valid(hive) and hive.is_being_smoked:
+		hide_from_smoke()
 
 func _init_hum() -> void:
 	var scene_pitch := audio_stream_player.pitch_scale
@@ -410,6 +521,15 @@ func _on_button_mouse_exited() -> void:
 func _update_center_shift(delta: float) -> void:
 	if _state != BeeState.AWAKE or is_dragging or is_merging:
 		return
+	if _has_smoke_avoid:
+		var center_global := _center_to_global()
+		if not _center_shifting:
+			if not _is_envelope_clear_of_zone(center_global, _smoke_avoid_zone):
+				_retarget_away_from_smoke_zone()
+		else:
+			var target_global := _parent_local_to_global(_center_target)
+			if not _is_envelope_clear_of_zone(target_global, _smoke_avoid_zone):
+				_retarget_away_from_smoke_zone()
 	if _center_shifting:
 		center = center.lerp(_center_target, 1.0 - exp(-delta / CENTER_SHIFT_TAU))
 		if center.distance_to(_center_target) <= CENTER_SHIFT_ARRIVE_DISTANCE:
@@ -423,6 +543,8 @@ func _update_center_shift(delta: float) -> void:
 		_center_shift_timer = randf_range(CENTER_SHIFT_INTERVAL_MIN, CENTER_SHIFT_INTERVAL_MAX)
 
 func _pick_center_target() -> Vector2:
+	if _has_smoke_avoid:
+		return _global_to_parent_local(_pick_smoke_avoid_target(_smoke_avoid_zone))
 	var hives := Globals.get_hives()
 	if hives.is_empty():
 		return center
@@ -480,6 +602,100 @@ func _global_to_parent_local(global_point: Vector2) -> Vector2:
 	if parent_node is CanvasItem:
 		return (parent_node as CanvasItem).get_global_transform().affine_inverse() * global_point
 	return global_point
+
+func _parent_local_to_global(local_point: Vector2) -> Vector2:
+	var parent_node := get_parent()
+	if parent_node is CanvasItem:
+		return (parent_node as CanvasItem).get_global_transform() * local_point
+	return local_point
+
+func _center_to_global() -> Vector2:
+	return _parent_local_to_global(center)
+
+func _get_flight_envelope_rect(center_global: Vector2) -> Rect2:
+	var half_w := absf(a_size)
+	var half_h := absf(b_size) * 0.5
+	return Rect2(center_global - Vector2(half_w, half_h), Vector2(half_w * 2.0, half_h * 2.0))
+
+func _is_envelope_clear_of_zone(center_global: Vector2, zone: Rect2) -> bool:
+	if zone.size.x <= 0.0 or zone.size.y <= 0.0:
+		return true
+	var envelope := _get_flight_envelope_rect(center_global).grow(SMOKE_ENVELOPE_BUFFER)
+	return not envelope.intersects(zone)
+
+func _get_envelope_overlap_area(center_global: Vector2, zone: Rect2) -> float:
+	var envelope := _get_flight_envelope_rect(center_global).grow(SMOKE_ENVELOPE_BUFFER)
+	var overlap := envelope.intersection(zone)
+	if overlap.size.x <= 0.0 or overlap.size.y <= 0.0:
+		return 0.0
+	return overlap.size.x * overlap.size.y
+
+func set_smoke_avoid_zone(zone: Rect2) -> void:
+	if zone.size.x <= 0.0 or zone.size.y <= 0.0:
+		clear_smoke_avoid_zone()
+		return
+	_smoke_avoid_zone = zone
+	_has_smoke_avoid = true
+	if _state != BeeState.AWAKE or is_dragging or is_merging:
+		return
+	if not _is_envelope_clear_of_zone(_center_to_global(), zone):
+		_retarget_away_from_smoke_zone()
+		return
+	if _center_shifting and not _is_envelope_clear_of_zone(_parent_local_to_global(_center_target), zone):
+		_retarget_away_from_smoke_zone()
+
+func clear_smoke_avoid_zone() -> void:
+	if not _has_smoke_avoid:
+		return
+	_has_smoke_avoid = false
+	_smoke_avoid_zone = Rect2()
+	if _state == BeeState.AWAKE and not is_dragging and not is_merging:
+		_center_shift_timer = minf(
+			_center_shift_timer,
+			randf_range(SMOKE_RELEASE_SHIFT_DELAY_MIN, SMOKE_RELEASE_SHIFT_DELAY_MAX)
+		)
+
+func _retarget_away_from_smoke_zone() -> void:
+	if not _has_smoke_avoid:
+		return
+	_center_target = _global_to_parent_local(_pick_smoke_avoid_target(_smoke_avoid_zone))
+	_center_shifting = true
+	_center_shift_timer = randf_range(CENTER_SHIFT_INTERVAL_MIN, CENTER_SHIFT_INTERVAL_MAX)
+
+func _pick_smoke_avoid_target(zone: Rect2) -> Vector2:
+	var center_global := _center_to_global()
+	var zone_center := zone.get_center()
+	var direction := center_global - zone_center
+	if direction.length() < 1.0:
+		direction = global_position - zone_center
+	if direction.length() < 1.0:
+		direction = Vector2.from_angle(randf_range(0.0, TAU))
+	var base_angle := direction.angle()
+	var safe_rect := _get_world_safe_rect_global()
+	var has_safe_rect := safe_rect.size.x > 0.0 and safe_rect.size.y > 0.0
+	var envelope_half := Vector2(absf(a_size), absf(b_size) * 0.5)
+	var avoid_half := zone.size * 0.5 + envelope_half + Vector2.ONE * (SMOKE_ENVELOPE_BUFFER + SMOKE_AVOID_EXTRA_DISTANCE)
+	var best_target := zone_center
+	var best_overlap := INF
+	for offset_deg in SMOKE_AVOID_DIRECTION_OFFSETS_DEG:
+		var dir := Vector2.from_angle(base_angle + deg_to_rad(offset_deg))
+		var dist_x := INF
+		var dist_y := INF
+		if absf(dir.x) > 0.0001:
+			dist_x = avoid_half.x / absf(dir.x)
+		if absf(dir.y) > 0.0001:
+			dist_y = avoid_half.y / absf(dir.y)
+		var candidate := zone_center + dir * minf(dist_x, dist_y)
+		if has_safe_rect:
+			candidate.x = clampf(candidate.x, safe_rect.position.x, safe_rect.end.x)
+			candidate.y = clampf(candidate.y, safe_rect.position.y, safe_rect.end.y)
+		if _is_envelope_clear_of_zone(candidate, zone):
+			return candidate
+		var overlap := _get_envelope_overlap_area(candidate, zone)
+		if overlap < best_overlap:
+			best_overlap = overlap
+			best_target = candidate
+	return best_target
 
 func _process(delta):
 	_update_sleep_cycle()

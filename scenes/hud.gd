@@ -31,6 +31,8 @@ const STRESS_BAR_TINT_CRITICAL := Color(1, 0.58, 0.52, 1)
 const STING_FLASH_ALPHA := 0.45
 const STING_FLASH_IN_DURATION := 0.06
 const STING_FLASH_OUT_DURATION := 0.32
+const SMOKER_BAR_GAP := 6.0
+const SMOKER_BAR_SCREEN_MARGIN := 6.0
 
 @onready var world_background: TextureRect = $TextureRect
 
@@ -312,6 +314,25 @@ func _update_smoker_cursor() -> void:
 	smoker_cursor.global_position = mouse_canvas - smoker_cursor.size * 0.5
 	if smoker_particles != null:
 		smoker_particles.emitting = SmokerManager.is_smoking
+	_update_smoker_charge_bar_position()
+
+func _update_smoker_charge_bar_position() -> void:
+	if smoker_charge_bar == null or smoker_cursor == null or not smoker_charge_bar.visible:
+		return
+	var bar_size: Vector2 = smoker_charge_bar.size
+	var cursor_rect := Rect2(smoker_cursor.global_position, smoker_cursor.size)
+	var view_rect := smoker_cursor.get_viewport_rect()
+	var min_x := view_rect.position.x + SMOKER_BAR_SCREEN_MARGIN
+	var max_x := maxf(min_x, view_rect.end.x - bar_size.x - SMOKER_BAR_SCREEN_MARGIN)
+	var min_y := view_rect.position.y + SMOKER_BAR_SCREEN_MARGIN
+	var max_y := maxf(min_y, view_rect.end.y - bar_size.y - SMOKER_BAR_SCREEN_MARGIN)
+	var x := cursor_rect.position.x - bar_size.x - SMOKER_BAR_GAP
+	if x < min_x:
+		x = cursor_rect.end.x + SMOKER_BAR_GAP
+	x = clampf(x, min_x, max_x)
+	var y := cursor_rect.position.y + cursor_rect.size.y * 0.5 - bar_size.y * 0.5
+	y = clampf(y, min_y, max_y)
+	smoker_charge_bar.global_position = Vector2(x, y)
 
 func _update_debug_label() -> void:
 	if debug_label == null:
