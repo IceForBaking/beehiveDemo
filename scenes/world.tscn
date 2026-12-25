@@ -1312,6 +1312,7 @@ theme_override_styles/focus = SubResource("StyleBoxEmpty_817gm")
 text = "▶"
 
 [node name="DevCont" type="HBoxContainer" parent="HUD" unique_id=1579806017]
+visible = false
 offset_top = 54.0
 offset_right = 40.0
 offset_bottom = 94.0
