@@ -41,13 +41,10 @@ const BOUNCE_TANGENT_SCATTER_MAX := 85.0
 const BOUNCE_TANGENT_JITTER := 18.0
 
 # Hive roof collision: a weak upward hop that fades out instead of sliding along
-# the hive. The roof cap is the top 20 px of the 135 px hive sprite; the upper
-# half of the ellipse fits strictly inside that cap band and spans the full width.
+# the hive. Drops hit the roof cap strip: the top 20 px of the 135 px hive sprite
+# across its full width. Nothing is ever caught below that strip (front wall/body).
 const HIVE_ROOF_HEIGHT_FRAC := 20.0 / 135.0
-const HIVE_ROOF_CENTER_Y_FRAC := HIVE_ROOF_HEIGHT_FRAC
-const HIVE_ROOF_RX_FRAC := 0.5
-const HIVE_ROOF_RY_FRAC := HIVE_ROOF_HEIGHT_FRAC
-const HIVE_ROOF_RIM_Y := 0.0
+const HIVE_SPLASH_ABOVE_ROOF := 20.0
 const HIVE_HOP_SPEED_X := 12.0
 const HIVE_HOP_SPEED_MIN := 50.0
 const HIVE_HOP_SPEED_MAX := 75.0
@@ -67,15 +64,16 @@ const SPLASH_STREAK_FACTOR := 0.016
 const SPLASH_WIDTH := 1.0
 const SPLASH_ALPHA := 0.55
 const SPLASH_COLOR := Color(0.90, 0.95, 1.0)
-const HIVE_SPLASH_MIN := 1
-const HIVE_SPLASH_MAX := 2
-const HIVE_SPLASH_SPEED_MIN := 22.0
-const HIVE_SPLASH_SPEED_MAX := 65.0
-const HIVE_SPLASH_LIFETIME_MIN := 0.10
-const HIVE_SPLASH_LIFETIME_MAX := 0.20
-const HIVE_SPLASH_RADIUS_MIN := 0.55
-const HIVE_SPLASH_RADIUS_MAX := 1.0
-const HIVE_SPLASH_ALPHA_SCALE := 0.7
+const HIVE_SPLASH_MIN := 3
+const HIVE_SPLASH_MAX := 5
+const HIVE_SPLASH_SPEED_MIN := 38.0
+const HIVE_SPLASH_SPEED_MAX := 95.0
+const HIVE_SPLASH_LIFETIME_MIN := 0.15
+const HIVE_SPLASH_LIFETIME_MAX := 0.25
+const HIVE_SPLASH_RADIUS_MIN := 0.6
+const HIVE_SPLASH_RADIUS_MAX := 1.15
+const HIVE_SPLASH_ALPHA_SCALE := 0.85
+const HIVE_SPLASH_GRAVITY_SCALE := 0.7
 
 const MAX_SIM_STEP := 0.05
 
@@ -97,6 +95,7 @@ class Splash:
 	var lifetime := 0.2
 	var radius := 1.2
 	var alpha_scale := 1.0
+	var gravity_scale := 1.0
 	var confined := false
 	var confine_rect := Rect2()
 
@@ -172,17 +171,16 @@ func set_hive_roofs(rects: Array) -> void:
 		var r: Rect2 = rect
 		if r.size.x <= 0.0 or r.size.y <= 0.0:
 			continue
-		var roof_height := r.size.y * HIVE_ROOF_HEIGHT_FRAC
+		var roof_rect := Rect2(r.position.x, r.position.y, r.size.x, r.size.y * HIVE_ROOF_HEIGHT_FRAC)
 		_hive_roofs.append({
-			"center": Vector2(
-				r.position.x + r.size.x * 0.5,
-				r.position.y + r.size.y * HIVE_ROOF_CENTER_Y_FRAC
+			"rect": roof_rect,
+			# Spray may rise above the roof top but never falls below the roof strip.
+			"confine": Rect2(
+				roof_rect.position.x,
+				roof_rect.position.y - HIVE_SPLASH_ABOVE_ROOF,
+				roof_rect.size.x,
+				roof_rect.size.y + HIVE_SPLASH_ABOVE_ROOF
 			),
-			"radii": Vector2(
-				r.size.x * HIVE_ROOF_RX_FRAC,
-				r.size.y * HIVE_ROOF_RY_FRAC
-			),
-			"rect": Rect2(r.position.x, r.position.y, r.size.x, roof_height),
 		})
 
 func set_bounce_restitution(value: float) -> void:
@@ -295,53 +293,32 @@ func _collide_with_umbrella(drop: Drop) -> bool:
 
 func _collide_with_hives(drop: Drop, prev_pos: Vector2) -> bool:
 	for roof in _hive_roofs:
-		var center: Vector2 = roof["center"]
-		var radii: Vector2 = roof["radii"]
-		var rx: float = radii.x
-		var ry: float = radii.y
-		if rx <= 0.0 or ry <= 0.0:
-			continue
-		var contact := Vector2.ZERO
-		var hit := false
-		# Swept test: did the drop cross the roof surface from above during this step?
-		# Prevents fast drops from tunnelling through the thin roof cap onto the body.
-		var u := (drop.pos.x - center.x) / rx
-		if absf(u) <= 1.0 and drop.pos.y >= prev_pos.y:
-			var surface_y := center.y - ry * sqrt(maxf(1.0 - u * u, 0.0))
-			if prev_pos.y <= surface_y and drop.pos.y >= surface_y:
-				contact = Vector2(drop.pos.x, surface_y)
-				hit = true
-		# Fallback: drop is already inside the upper half of the roof ellipse.
-		if not hit:
-			var rel := drop.pos - center
-			var q := Vector2(rel.x / rx, rel.y / ry)
-			if q.y > HIVE_ROOF_RIM_Y:
-				continue
-			var q_len_sq := q.length_squared()
-			if q_len_sq >= 1.0:
-				continue
-			var q_len := sqrt(q_len_sq)
-			var normal: Vector2
-			if q_len > 0.0001:
-				normal = Vector2(q.x / rx, q.y / ry).normalized()
-			else:
-				normal = Vector2.UP
-				q_len = 0.0001
-			if drop.vel.dot(normal) >= 0.0:
-				continue
-			contact = center + Vector2(q.x / q_len * rx, q.y / q_len * ry)
-		# Contact must stay on the roof cap (never on the front wall/body).
 		var roof_rect: Rect2 = roof["rect"]
-		contact.x = clampf(contact.x, roof_rect.position.x, roof_rect.end.x)
-		contact.y = clampf(contact.y, roof_rect.position.y, roof_rect.end.y)
-		u = clampf((contact.x - center.x) / rx, -1.0, 1.0)
+		if roof_rect.size.x <= 0.0 or roof_rect.size.y <= 0.0:
+			continue
+		# Roof strip covers the full hive width.
+		if drop.pos.x < roof_rect.position.x or drop.pos.x > roof_rect.end.x:
+			continue
+		var top_y := roof_rect.position.y
+		var hit := false
+		# Swept test: drop crossed the roof top line from above during this step.
+		if drop.pos.y >= prev_pos.y and prev_pos.y <= top_y and drop.pos.y >= top_y:
+			hit = true
+		# Fallback: drop is already inside the roof strip and moving down.
+		elif drop.pos.y >= top_y and drop.pos.y <= roof_rect.end.y and drop.vel.y > 0.0:
+			hit = true
+		if not hit:
+			continue
+		var contact := Vector2(drop.pos.x, top_y)
+		var center_x := roof_rect.position.x + roof_rect.size.x * 0.5
 		var side := 1.0
-		if u < -0.05:
+		if contact.x < center_x - 4.0:
 			side = -1.0
-		elif u <= 0.05:
+		elif contact.x <= center_x + 4.0:
 			side = 1.0 if _rng.randf() >= 0.5 else -1.0
 		var impact_speed := maxf(drop.vel.y, 0.0)
-		_spawn_splash(contact, Vector2.UP, Vector2(side, 0.0), impact_speed, true, roof_rect)
+		var confine: Rect2 = roof["confine"]
+		_spawn_splash(contact, Vector2.UP, Vector2(side, 0.0), impact_speed, true, confine)
 		_start_hive_hop(drop, contact)
 		return true
 	return false
@@ -374,19 +351,27 @@ func _spawn_splash(contact: Vector2, normal: Vector2, scatter_tangent: Vector2, 
 	for i in count:
 		if _splashes.size() >= SPLASH_MAX_ALIVE:
 			return
-		var dir := (
-			normal * _rng.randf_range(0.5, 1.0)
-			+ tangent_dir * _rng.randf_range(-0.9, 0.9)
-			+ hint * 0.35
-		)
+		var dir: Vector2
+		if weak:
+			# Fan of short droplets: upward and to the sides, biased by impact position.
+			dir = Vector2(
+				hint.x * _rng.randf_range(0.25, 0.8) + _rng.randf_range(-0.45, 0.45),
+				-_rng.randf_range(0.6, 1.0)
+			)
+		else:
+			dir = (
+				normal * _rng.randf_range(0.5, 1.0)
+				+ tangent_dir * _rng.randf_range(-0.9, 0.9)
+				+ hint * 0.35
+			)
 		if dir.length_squared() < 0.0001:
 			dir = normal
 		dir = dir.normalized()
 		var splash := Splash.new()
 		if has_confine:
 			splash.pos = Vector2(
-				clampf(contact.x + _rng.randf_range(-1.0, 1.0), confine_rect.position.x, confine_rect.end.x),
-				clampf(contact.y, confine_rect.position.y, confine_rect.end.y)
+				clampf(contact.x + _rng.randf_range(-2.0, 2.0), confine_rect.position.x, confine_rect.end.x),
+				clampf(contact.y + _rng.randf_range(-1.0, 2.0), confine_rect.position.y, confine_rect.end.y)
 			)
 			splash.confined = true
 			splash.confine_rect = confine_rect
@@ -396,6 +381,7 @@ func _spawn_splash(contact: Vector2, normal: Vector2, scatter_tangent: Vector2, 
 		if has_confine:
 			# Roof splashes never start moving downward below the roof surface.
 			splash.vel.y = minf(splash.vel.y, 0.0)
+			splash.gravity_scale = HIVE_SPLASH_GRAVITY_SCALE
 		splash.lifetime = _rng.randf_range(lifetime_min, lifetime_max)
 		splash.radius = _rng.randf_range(radius_min, radius_max)
 		splash.alpha_scale = HIVE_SPLASH_ALPHA_SCALE if weak else 1.0
@@ -416,7 +402,7 @@ func _update_splashes(step: float) -> void:
 		if splash.age >= splash.lifetime:
 			_splashes.remove_at(i)
 			continue
-		splash.vel.y += SPLASH_GRAVITY * step
+		splash.vel.y += SPLASH_GRAVITY * splash.gravity_scale * step
 		splash.pos += splash.vel * step
 		if splash.confined and not _inside_rect_inclusive(splash.pos, splash.confine_rect):
 			_splashes.remove_at(i)
