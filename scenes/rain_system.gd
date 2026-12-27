@@ -76,6 +76,7 @@ const HIVE_SPLASH_ALPHA_SCALE := 0.85
 const HIVE_SPLASH_GRAVITY_SCALE := 0.7
 
 const MAX_SIM_STEP := 0.05
+const RAIN_FADE_DURATION := 1.5
 
 class Drop:
 	var pos := Vector2.ZERO
@@ -87,6 +88,7 @@ class Drop:
 	var hop_elapsed := 0.0
 	var hop_life := 0.0
 	var hop_contact_y := 0.0
+	var appear_threshold := 0.0
 
 class Splash:
 	var pos := Vector2.ZERO
@@ -105,11 +107,18 @@ var emitting := false:
 			return
 		emitting = value
 		if emitting:
+			if _target_intensity <= 0.0:
+				_target_intensity = 1.0
+				_intensity = 1.0
 			_spawn_all_drops()
 		else:
 			_clear()
+			_intensity = 0.0
+			_target_intensity = 0.0
 		queue_redraw()
 
+var _intensity := 0.0
+var _target_intensity := 0.0
 var _view_size := Vector2(1152.0, 648.0)
 var _drops: Array[Drop] = []
 var _splashes: Array[Splash] = []
@@ -125,6 +134,7 @@ func _ready() -> void:
 	_rng.randomize()
 
 func _process(delta: float) -> void:
+	_update_intensity(delta)
 	if not emitting:
 		return
 	var step := minf(delta, MAX_SIM_STEP)
@@ -149,6 +159,21 @@ func _process(delta: float) -> void:
 		if _should_respawn(drop):
 			_respawn_drop(drop)
 	queue_redraw()
+
+func _update_intensity(delta: float) -> void:
+	if not is_equal_approx(_intensity, _target_intensity):
+		_intensity = move_toward(_intensity, _target_intensity, delta / maxf(RAIN_FADE_DURATION, 0.001))
+		queue_redraw()
+	if emitting and _target_intensity <= 0.0 and _intensity <= 0.0:
+		emitting = false
+
+func set_rain_intensity(value: float) -> void:
+	_target_intensity = clampf(value, 0.0, 1.0)
+	if _target_intensity > 0.0 and not emitting:
+		emitting = true
+
+func get_rain_intensity() -> float:
+	return _intensity
 
 func set_view_size(size: Vector2) -> void:
 	if size.x <= 0.0 or size.y <= 0.0:
@@ -200,6 +225,7 @@ func _spawn_all_drops() -> void:
 	_splashes.clear()
 	for i in DROP_COUNT:
 		var drop := Drop.new()
+		drop.appear_threshold = _rng.randf()
 		_respawn_drop(drop)
 		# Preprocess: spread drops along the fall path for immediate full rain.
 		var y := _rng.randf_range(-DROP_SPAWN_TOP, _view_size.y + DROP_DESPAWN_BOTTOM)
@@ -408,10 +434,12 @@ func _update_splashes(step: float) -> void:
 			_splashes.remove_at(i)
 
 func _draw() -> void:
-	if not emitting:
+	if not emitting or _intensity <= 0.0:
 		return
 	var height := _view_size.y
 	for drop in _drops:
+		if drop.appear_threshold > _intensity:
+			continue
 		var speed := drop.vel.length()
 		if speed < 1.0:
 			continue
@@ -423,12 +451,13 @@ func _draw() -> void:
 			alpha *= 1.0 - smoothstep(HIVE_HOP_FADE_START, 1.0, hop_progress)
 		alpha *= clampf((drop.pos.y + DROP_SPAWN_TOP) / DROP_EDGE_FADE, 0.0, 1.0)
 		alpha *= clampf((height + DROP_DESPAWN_BOTTOM - drop.pos.y) / DROP_EDGE_FADE, 0.0, 1.0)
+		alpha *= _intensity
 		if alpha <= 0.0:
 			continue
 		_draw_drop(drop, dir, streak, alpha)
 	for splash in _splashes:
 		var life := clampf(1.0 - splash.age / splash.lifetime, 0.0, 1.0)
-		var color := Color(SPLASH_COLOR.r, SPLASH_COLOR.g, SPLASH_COLOR.b, life * SPLASH_ALPHA * splash.alpha_scale)
+		var color := Color(SPLASH_COLOR.r, SPLASH_COLOR.g, SPLASH_COLOR.b, life * SPLASH_ALPHA * splash.alpha_scale * _intensity)
 		var splash_dir := splash.vel.normalized() if splash.vel.length_squared() > 0.0001 else Vector2.DOWN
 		draw_line(splash.pos - splash_dir * splash.vel.length() * SPLASH_STREAK_FACTOR, splash.pos, color, SPLASH_WIDTH * splash.radius, true)
 		draw_circle(splash.pos, splash.radius * 0.55, color, true, -1.0, true)
