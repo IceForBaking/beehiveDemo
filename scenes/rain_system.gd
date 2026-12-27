@@ -76,7 +76,7 @@ const HIVE_SPLASH_ALPHA_SCALE := 0.85
 const HIVE_SPLASH_GRAVITY_SCALE := 0.7
 
 const MAX_SIM_STEP := 0.05
-const RAIN_FADE_DURATION := 1.5
+const RAIN_FADE_DURATION := 2.5
 
 class Drop:
 	var pos := Vector2.ZERO
@@ -436,28 +436,31 @@ func _update_splashes(step: float) -> void:
 func _draw() -> void:
 	if not emitting or _intensity <= 0.0:
 		return
+	var eased_intensity := _intensity * _intensity * (3.0 - 2.0 * _intensity)
 	var height := _view_size.y
 	for drop in _drops:
-		if drop.appear_threshold > _intensity:
+		if drop.appear_threshold > eased_intensity:
 			continue
 		var speed := drop.vel.length()
 		if speed < 1.0:
 			continue
 		var dir := drop.vel / speed
+		var appearance := smoothstep(drop.appear_threshold, drop.appear_threshold + 0.18, eased_intensity)
 		var streak := clampf(speed * DROP_STREAK_FACTOR, DROP_STREAK_MIN, DROP_STREAK_MAX) * (0.5 + 0.5 * drop.scale)
+		streak *= lerpf(0.45, 1.0, eased_intensity)
 		var alpha := DROP_BOUNCED_ALPHA if drop.bounces > 0 else DROP_ALPHA
 		if drop.vanishing:
 			var hop_progress := clampf(drop.hop_elapsed / maxf(drop.hop_life, 0.0001), 0.0, 1.0)
 			alpha *= 1.0 - smoothstep(HIVE_HOP_FADE_START, 1.0, hop_progress)
 		alpha *= clampf((drop.pos.y + DROP_SPAWN_TOP) / DROP_EDGE_FADE, 0.0, 1.0)
 		alpha *= clampf((height + DROP_DESPAWN_BOTTOM - drop.pos.y) / DROP_EDGE_FADE, 0.0, 1.0)
-		alpha *= _intensity
+		alpha *= eased_intensity * appearance
 		if alpha <= 0.0:
 			continue
 		_draw_drop(drop, dir, streak, alpha)
 	for splash in _splashes:
 		var life := clampf(1.0 - splash.age / splash.lifetime, 0.0, 1.0)
-		var color := Color(SPLASH_COLOR.r, SPLASH_COLOR.g, SPLASH_COLOR.b, life * SPLASH_ALPHA * splash.alpha_scale * _intensity)
+		var color := Color(SPLASH_COLOR.r, SPLASH_COLOR.g, SPLASH_COLOR.b, life * SPLASH_ALPHA * splash.alpha_scale * eased_intensity)
 		var splash_dir := splash.vel.normalized() if splash.vel.length_squared() > 0.0001 else Vector2.DOWN
 		draw_line(splash.pos - splash_dir * splash.vel.length() * SPLASH_STREAK_FACTOR, splash.pos, color, SPLASH_WIDTH * splash.radius, true)
 		draw_circle(splash.pos, splash.radius * 0.55, color, true, -1.0, true)

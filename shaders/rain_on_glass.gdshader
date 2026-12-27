@@ -89,6 +89,7 @@ vec2 Drops(vec2 uv, float t, float l0, float l1, float l2) {
 }
 
 void fragment() {
+	vec4 vertex_modulate = COLOR;
 	vec2 resolution = 1.0 / SCREEN_PIXEL_SIZE;
 	vec2 aspect_uv = (FRAGCOORD.xy - 0.5 * resolution.xy) / resolution.y;
 	float t = TIME * 0.2;
@@ -118,5 +119,5 @@ void fragment() {
 	vec2 vignette_uv = SCREEN_UV - 0.5;
 	col *= 1.0 - dot(vignette_uv, vignette_uv);
 
-	COLOR = vec4(col, 1.0);
+	COLOR = vec4(col * vertex_modulate.rgb, vertex_modulate.a);
 }

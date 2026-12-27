@@ -57,8 +57,8 @@ const THUNDER_DELAY_MAX := 0.7
 const LIGHTNING_INTERVAL_MIN := 3.0
 const LIGHTNING_INTERVAL_MAX := 8.0
 const LIGHTNING_FLASH_ALPHA := 0.55
-const WEATHER_TINT_SPEED := 1.6
-const WEATHER_TRANSITION_DURATION := 1.5
+const WEATHER_TINT_SPEED := 1.2
+const WEATHER_TRANSITION_DURATION := 2.5
 const UMBRELLA_SOUND_DB := -16.0
 const RAIN_GLASS_RAIN_AMOUNT := 0.17
 const RAIN_GLASS_RAIN_BLUE := 0.6
@@ -351,10 +351,9 @@ func _update_weather_state(delta: float) -> void:
 	_storm_progress = move_toward(_storm_progress, 1.0 if storm else 0.0, delta / maxf(WEATHER_TRANSITION_DURATION, 0.001))
 	if storm:
 		_lightning_timer -= delta
-		if _lightning_timer <= 0.0:
+		if _storm_progress >= 1.0 and _lightning_timer <= 0.0:
 			_lightning_timer = randf_range(LIGHTNING_INTERVAL_MIN, LIGHTNING_INTERVAL_MAX)
-			if _storm_progress >= 1.0:
-				_trigger_lightning()
+			_trigger_lightning()
 	else:
 		_lightning_timer = randf_range(LIGHTNING_INTERVAL_MIN, LIGHTNING_INTERVAL_MAX)
 
@@ -412,10 +411,14 @@ func _init_weather_transition_state() -> void:
 	_write_rain_glass_shader()
 	if _rain_glass_rect != null:
 		_rain_glass_rect.visible = rain_visual
-		_rain_glass_rect.modulate.a = _rain_glass_alpha
+		_rain_glass_rect.modulate.a = _ease_weather_transition(_rain_glass_alpha)
 	if _light_rect != null:
 		_light_rect.visible = not rain_visual
-		_light_rect.modulate.a = _light_alpha
+		_light_rect.modulate.a = _ease_weather_transition(_light_alpha)
+
+func _ease_weather_transition(value: float) -> float:
+	var t := clampf(value, 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
 
 func _update_weather_transition(delta: float) -> void:
 	var rain_visual := bool(Globals.weather_effects.get("rain_visual", false))
@@ -427,17 +430,19 @@ func _update_weather_transition(delta: float) -> void:
 	_rain_glass_alpha = move_toward(_rain_glass_alpha, 1.0 if rain_visual else 0.0, step)
 	_light_alpha = move_toward(_light_alpha, 0.0 if rain_visual else 1.0, step)
 	_write_rain_glass_shader()
+	var glass_alpha := _ease_weather_transition(_rain_glass_alpha)
+	var light_alpha := _ease_weather_transition(_light_alpha)
 	if _rain_glass_rect != null:
 		if rain_visual and not _rain_glass_rect.visible:
 			_rain_glass_rect.visible = true
-		_rain_glass_rect.modulate.a = _rain_glass_alpha
+		_rain_glass_rect.modulate.a = glass_alpha
 		if not rain_visual and _rain_glass_alpha <= 0.0001:
 			_rain_glass_rect.visible = false
 	if _light_rect != null:
 		var want_light := not rain_visual
 		if want_light and not _light_rect.visible:
 			_light_rect.visible = true
-		_light_rect.modulate.a = _light_alpha
+		_light_rect.modulate.a = light_alpha
 		if not want_light and _light_alpha <= 0.0001:
 			_light_rect.visible = false
 

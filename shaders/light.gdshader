@@ -61,6 +61,7 @@ vec4 screen(vec4 base, vec4 blend){
 
 void fragment()
 {
+   vec4 vertex_modulate = COLOR;
 
    // Rotate, skew and move the UVs
    vec2 transformed_uv = ( rotate(angle) * (UV - position) ) / ( (UV.y + spread) - (UV.y * spread) );
@@ -99,5 +100,5 @@ void fragment()
    // With "Screen" blend mode:
    shine = screen(texture(SCREEN_TEXTURE, SCREEN_UV), vec4(color)).rgb;
 
-   COLOR = vec4(shine, rays * color.a);
+   COLOR = vec4(shine, rays * color.a * vertex_modulate.a);
 }
