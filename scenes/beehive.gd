@@ -182,29 +182,107 @@ func _schedule_smoke_wake(bee, id: int, generation: int) -> void:
 	if bee.has_method("wake_from_smoke"):
 		bee.wake_from_smoke()
 
+const RAIN_HIDE_RATIO := 0.7
+
+func _is_storm_weather() -> bool:
+	return Globals.weather_today == Globals.WEATHER_STORM or Globals.is_weather_flag("bee_hide")
+
+func _is_rain_weather() -> bool:
+	return Globals.weather_today == Globals.WEATHER_RAIN
+
 func _is_weather_hiding() -> bool:
-	return Globals.is_weather_flag("bee_hide")
+	return _is_storm_weather()
 
 func _on_weather_changed(_weather_type: String) -> void:
-	if _is_weather_hiding():
+	if _is_storm_weather():
 		_hide_all_bees_for_weather()
+	elif _is_rain_weather():
+		_apply_rain_weather()
 	else:
-		_wake_weather_hidden_bees()
+		_wake_weather_cleared_bees()
 	_update_stress_indicator()
 
-func _hide_all_bees_for_weather() -> void:
-	for bee in bees.duplicate():
-		if bee == null or not is_instance_valid(bee):
+func _get_weather_bee_candidates() -> Array:
+	var result: Array = []
+	for bee in bees:
+		if bee == null or not is_instance_valid(bee) or bee.is_queued_for_deletion():
 			continue
+		result.append(bee)
+	return result
+
+func _hide_all_bees_for_weather() -> void:
+	for bee in _get_weather_bee_candidates():
+		if bee.has_method("set_rain_hover"):
+			bee.set_rain_hover(false)
 		if bee.has_method("hide_from_weather"):
 			bee.hide_from_weather()
 
-func _wake_weather_hidden_bees() -> void:
-	for bee in bees.duplicate():
-		if bee == null or not is_instance_valid(bee):
-			continue
+func _apply_rain_weather() -> void:
+	var candidates := _get_weather_bee_candidates()
+	if candidates.is_empty():
+		return
+	candidates.shuffle()
+	var hide_count: int = roundi(float(candidates.size()) * RAIN_HIDE_RATIO)
+	for i in range(candidates.size()):
+		var bee = candidates[i]
+		if i < hide_count:
+			if bee.has_method("set_rain_hover"):
+				bee.set_rain_hover(false)
+			if bee.has_method("hide_from_weather"):
+				bee.hide_from_weather()
+		else:
+			if bee.has_method("set_rain_hover"):
+				bee.set_rain_hover(true)
+			if bee.has_method("wake_from_weather"):
+				bee.wake_from_weather()
+
+func _wake_weather_cleared_bees() -> void:
+	var candidates := _get_weather_bee_candidates()
+	for bee in candidates:
+		if bee.has_method("set_rain_hover"):
+			bee.set_rain_hover(false)
 		if bee.has_method("wake_from_weather"):
 			bee.wake_from_weather()
+	for bee in candidates:
+		if bee == null or not is_instance_valid(bee) or bee.is_queued_for_deletion():
+			continue
+		if bee._state == bee.BeeState.SLEEPING and bee.has_method("wake_up"):
+			bee.wake_up()
+
+func _is_bee_hidden_for_weather(bee) -> bool:
+	if bee._state != bee.BeeState.HIDING and bee._state != bee.BeeState.HIDDEN:
+		return false
+	return bee._hide_cause != "smoke"
+
+func _apply_weather_to_new_bee(bee) -> void:
+	if not bee.is_inside_tree():
+		return
+	if _is_storm_weather():
+		if bee.has_method("set_rain_hover"):
+			bee.set_rain_hover(false)
+		if bee.has_method("hide_from_weather"):
+			bee.hide_from_weather()
+		return
+	if not _is_rain_weather():
+		return
+	var candidates := _get_weather_bee_candidates()
+	if candidates.is_empty():
+		return
+	var target_hidden: int = roundi(float(candidates.size()) * RAIN_HIDE_RATIO)
+	var other_hidden := 0
+	for other in candidates:
+		if other == bee:
+			continue
+		if _is_bee_hidden_for_weather(other):
+			other_hidden += 1
+	if other_hidden >= target_hidden:
+		if bee.has_method("set_rain_hover"):
+			bee.set_rain_hover(true)
+	else:
+		if bee.has_method("set_rain_hover"):
+			bee.set_rain_hover(false)
+		if bee.has_method("hide_from_weather"):
+			bee.hide_from_weather()
 
 func reset_stress() -> void:
 	var had_stress := stress > 0.0 or is_overstressed
@@ -498,8 +576,7 @@ func add_bee(bee) -> void:
 	used_cells += Globals.bee_cell_cost(bee.level)
 	Globals.hive_cells_update(self)
 	_update_stress_indicator()
-	if _is_weather_hiding() and bee.is_inside_tree() and bee.has_method("hide_from_weather"):
-		bee.hide_from_weather()
+	_apply_weather_to_new_bee(bee)
 
 func remove_bee(bee) -> void:
 	if bee == null:

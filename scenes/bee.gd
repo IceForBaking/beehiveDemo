@@ -36,6 +36,13 @@ const WAKE_FLY_DURATION := 0.9
 const WAKE_FADE_DURATION := 0.2
 const WAKE_START_DELAY_MIN := 0.2
 const WAKE_START_DELAY_MAX := 0.4
+const RAIN_HOVER_RADIUS_X_MIN := 16.0
+const RAIN_HOVER_RADIUS_X_MAX := 26.0
+const RAIN_HOVER_RADIUS_Y_MIN := 10.0
+const RAIN_HOVER_RADIUS_Y_MAX := 16.0
+const RAIN_HOVER_CENTER_Y_OFFSET := -10.0
+const RAIN_HOVER_SPEED_SCALE := 0.35
+const RAIN_HOVER_ENTRY_DURATION := 0.45
 const CENTER_SHIFT_INTERVAL_MIN := 5.0
 const CENTER_SHIFT_INTERVAL_MAX := 10.0
 const CENTER_SHIFT_TAU := 1.8
@@ -68,6 +75,17 @@ var _center_shifting := false
 var _has_smoke_avoid := false
 var _smoke_avoid_zone := Rect2()
 var _hide_cause: String = ""
+var _rain_hover := false
+var _rain_hover_anchor_local := Vector2.ZERO
+var _rain_hover_anchor_set := false
+var _rain_hover_start_offset := Vector2.ZERO
+var _rain_hover_entry_progress := 1.0
+var _rain_hover_last_offset := Vector2.ZERO
+var _rain_hover_has_last_offset := false
+var _rain_hover_time := 0.0
+var _rain_hover_radius_x := 20.0
+var _rain_hover_radius_y := 12.0
+var _rain_hover_phase := 0.0
 
 var time := 0.0
 var speed := randf_range(1.2, 2.0)  
@@ -101,6 +119,9 @@ var _hum_active_self := false
 func _ready() -> void:
 	_sleep_threshold = Globals.SLEEP_THRESHOLD_MAX - (Globals.SLEEP_THRESHOLD_MAX - Globals.EVENING_PHASE_START) * pow(randf(), 2.0)
 	_wake_threshold = Globals.WAKE_THRESHOLD_MIN + (Globals.WAKE_THRESHOLD_MAX - Globals.WAKE_THRESHOLD_MIN) * (1.0 - pow(randf(), 2.0))
+	_rain_hover_radius_x = randf_range(RAIN_HOVER_RADIUS_X_MIN, RAIN_HOVER_RADIUS_X_MAX)
+	_rain_hover_radius_y = randf_range(RAIN_HOVER_RADIUS_Y_MIN, RAIN_HOVER_RADIUS_Y_MAX)
+	_rain_hover_phase = randf_range(0.0, TAU)
 	_center_shift_timer = randf_range(CENTER_SHIFT_INTERVAL_MIN, CENTER_SHIFT_INTERVAL_MAX)
 	_center_target = center
 	tooltip = get_node_or_null("Tooltip")
@@ -173,9 +194,91 @@ func place_at_spawn(world_pos: Vector2) -> void:
 	_spawn_position_set = true
 
 func _get_flight_position() -> Vector2:
+	if _rain_hover:
+		return _get_rain_hover_position()
 	var x = a_size * sin(time)
 	var y = b_size * sin(time) * cos(time)
 	return center + Vector2(x, y)
+
+func _is_storm_weather() -> bool:
+	return Globals.weather_today == Globals.WEATHER_STORM or Globals.is_weather_flag("bee_hide")
+
+func _is_rain_weather() -> bool:
+	return Globals.weather_today == Globals.WEATHER_RAIN
+
+func _is_rain_or_storm_weather() -> bool:
+	return _is_rain_weather() or _is_storm_weather() or Globals.is_weather_flag("rain_visual")
+
+func is_rain_hover_enabled() -> bool:
+	return _rain_hover
+
+func _compute_rain_hover_center_local() -> Vector2:
+	var entrance := _get_hive_entrance() + Vector2(0.0, RAIN_HOVER_CENTER_Y_OFFSET)
+	return _global_to_parent_local(entrance)
+
+func _get_rain_hover_center_local() -> Vector2:
+	if _rain_hover and _rain_hover_anchor_set:
+		return _rain_hover_anchor_local
+	return _compute_rain_hover_center_local()
+
+func _get_rain_hover_orbit_offset() -> Vector2:
+	var angle := _rain_hover_time + _rain_hover_phase
+	return Vector2(_rain_hover_radius_x * sin(angle), _rain_hover_radius_y * sin(angle) * cos(angle))
+
+func _get_rain_hover_position() -> Vector2:
+	return _get_rain_hover_center_local() + _get_rain_hover_orbit_offset()
+
+func _start_rain_hover_entry() -> void:
+	var anchor := _get_rain_hover_center_local()
+	_rain_hover_start_offset = position - anchor
+	_rain_hover_entry_progress = 0.0
+	_rain_hover_has_last_offset = false
+
+func _reset_rain_hover_lock() -> void:
+	_rain_hover = false
+	_rain_hover_anchor_local = Vector2.ZERO
+	_rain_hover_anchor_set = false
+	_rain_hover_start_offset = Vector2.ZERO
+	_rain_hover_entry_progress = 1.0
+	_rain_hover_last_offset = Vector2.ZERO
+	_rain_hover_has_last_offset = false
+
+func _pin_rain_hover_center() -> void:
+	if _rain_hover and _rain_hover_anchor_set:
+		center = _rain_hover_anchor_local
+	else:
+		center = _get_rain_hover_center_local()
+	_center_shifting = false
+	_center_target = center
+
+func set_rain_hover(enabled: bool) -> void:
+	if _rain_hover == enabled:
+		if enabled:
+			if not _rain_hover_anchor_set:
+				_rain_hover_anchor_local = _compute_rain_hover_center_local()
+				_rain_hover_anchor_set = true
+			_pin_rain_hover_center()
+		return
+	if enabled:
+		_rain_hover = true
+		_rain_hover_time = 0.0
+		_rain_hover_anchor_local = _compute_rain_hover_center_local()
+		_rain_hover_anchor_set = true
+		_pin_rain_hover_center()
+		if _state == BeeState.AWAKE and not is_dragging:
+			_start_rain_hover_entry()
+		else:
+			_rain_hover_start_offset = Vector2.ZERO
+			_rain_hover_entry_progress = 1.0
+			_rain_hover_has_last_offset = false
+	else:
+		_reset_rain_hover_lock()
+		_rain_hover_time = 0.0
+		time = 0.0
+		if _state == BeeState.AWAKE and not is_dragging and not is_merging and not Globals.is_night:
+			_center_target = _pick_center_target()
+			_center_shifting = true
+			_center_shift_timer = randf_range(CENTER_SHIFT_INTERVAL_MIN, CENTER_SHIFT_INTERVAL_MAX)
 
 func _set_button_disabled(disabled: bool) -> void:
 	var button = get_node_or_null("Button")
@@ -192,6 +295,8 @@ func _release_drag() -> void:
 	is_dragging = false
 	z_index = 0
 	monitoring = false
+	if _rain_hover and _state == BeeState.AWAKE:
+		_start_rain_hover_entry()
 
 func _stop_hum() -> void:
 	if _hum_active_self:
@@ -208,6 +313,7 @@ func _can_hum() -> bool:
 
 func _enter_sleep_immediately() -> void:
 	_hide_cause = ""
+	_reset_rain_hover_lock()
 	_state = BeeState.SLEEPING
 	_center_shifting = false
 	_center_target = center
@@ -231,6 +337,7 @@ func go_to_sleep() -> void:
 		return
 	if is_merging:
 		return
+	_reset_rain_hover_lock()
 	if not _spawn_position_set and hive != null and is_instance_valid(hive):
 		place_at_spawn(get_hive_spawn_position(hive))
 	_state = BeeState.FLYING_TO_HIVE
@@ -273,6 +380,7 @@ func _kill_state_tween() -> void:
 func _enter_sleep_from_hidden() -> void:
 	_kill_state_tween()
 	_hide_cause = ""
+	_reset_rain_hover_lock()
 	_state = BeeState.SLEEPING
 	_center_shifting = false
 	_center_target = center
@@ -347,6 +455,12 @@ func _wake_from_hide(cause: String) -> void:
 	if Globals.is_night:
 		_enter_sleep_from_hidden()
 		return
+	if _is_rain_or_storm_weather():
+		var can_wake_to_rain_hover := cause == "weather" and _rain_hover and not _is_storm_weather()
+		if not can_wake_to_rain_hover:
+			if cause == "smoke":
+				_hide_cause = "weather"
+			return
 	var from_hidden: bool = _state == BeeState.HIDDEN
 	_hide_cause = ""
 	_kill_state_tween()
@@ -382,11 +496,16 @@ func _wake_from_hide(cause: String) -> void:
 func _rehide_after_wake() -> void:
 	if hive != null and is_instance_valid(hive) and hive.is_being_smoked:
 		hide_from_smoke()
-	elif Globals.is_weather_flag("bee_hide"):
+		return
+	if _is_storm_weather():
+		hide_from_weather()
+	elif _is_rain_weather() and not _rain_hover:
 		hide_from_weather()
 
 func wake_up() -> void:
 	if Globals.is_night and Globals.day_time < Globals.WAKE_THRESHOLD_MIN:
+		return
+	if _is_rain_or_storm_weather():
 		return
 	if _state == BeeState.AWAKE or _state == BeeState.WAKING:
 		return
@@ -544,7 +663,7 @@ func _on_button_mouse_exited() -> void:
 	_hide_tooltip()
 
 func _update_center_shift(delta: float) -> void:
-	if _state != BeeState.AWAKE or is_dragging or is_merging:
+	if _state != BeeState.AWAKE or is_dragging or is_merging or _rain_hover:
 		return
 	if _has_smoke_avoid:
 		var center_global := _center_to_global()
@@ -568,6 +687,8 @@ func _update_center_shift(delta: float) -> void:
 		_center_shift_timer = randf_range(CENTER_SHIFT_INTERVAL_MIN, CENTER_SHIFT_INTERVAL_MAX)
 
 func _pick_center_target() -> Vector2:
+	if _rain_hover:
+		return _get_rain_hover_center_local()
 	if _has_smoke_avoid:
 		return _global_to_parent_local(_pick_smoke_avoid_target(_smoke_avoid_zone))
 	var hives := Globals.get_hives()
@@ -661,7 +782,7 @@ func set_smoke_avoid_zone(zone: Rect2) -> void:
 		return
 	_smoke_avoid_zone = zone
 	_has_smoke_avoid = true
-	if _state != BeeState.AWAKE or is_dragging or is_merging:
+	if _state != BeeState.AWAKE or is_dragging or is_merging or _rain_hover:
 		return
 	if not _is_envelope_clear_of_zone(_center_to_global(), zone):
 		_retarget_away_from_smoke_zone()
@@ -674,6 +795,8 @@ func clear_smoke_avoid_zone() -> void:
 		return
 	_has_smoke_avoid = false
 	_smoke_avoid_zone = Rect2()
+	if _rain_hover:
+		return
 	if _state == BeeState.AWAKE and not is_dragging and not is_merging:
 		_center_shift_timer = minf(
 			_center_shift_timer,
@@ -681,7 +804,7 @@ func clear_smoke_avoid_zone() -> void:
 		)
 
 func _retarget_away_from_smoke_zone() -> void:
-	if not _has_smoke_avoid:
+	if not _has_smoke_avoid or _rain_hover:
 		return
 	_center_target = _global_to_parent_local(_pick_smoke_avoid_target(_smoke_avoid_zone))
 	_center_shifting = true
@@ -739,18 +862,41 @@ func _process(delta):
 	else:
 		monitoring = false
 		randomize()
-		_update_center_shift(delta)
-		time += delta * Globals.bee_speed
-		var x = a_size * sin(time)
-		var y = b_size * sin(time) * cos(time)
-		position = center + Vector2(x, y)
-		_spawn_position_set = true
-		
-		var dx = a_size * cos(time) * Globals.bee_speed
-		var dy = b_size * (cos(time)*cos(time) - sin(time)*sin(time)) * Globals.bee_speed
-		
-		if Vector2(dx, dy).length() > 0:
-			rotation = Vector2(dx, dy).angle()
+		if _rain_hover:
+			# Hover is locked to a cached anchor near the entrance: position is always anchor + orbit offset.
+			_pin_rain_hover_center()
+			_rain_hover_time += delta * Globals.bee_speed * RAIN_HOVER_SPEED_SCALE
+			var orbit_offset := _get_rain_hover_orbit_offset()
+			var target_offset := orbit_offset
+			if _rain_hover_entry_progress < 1.0:
+				_rain_hover_entry_progress = minf(
+					1.0,
+					_rain_hover_entry_progress + delta / maxf(RAIN_HOVER_ENTRY_DURATION, 0.001)
+				)
+				var blend := smoothstep(0.0, 1.0, _rain_hover_entry_progress)
+				target_offset = _rain_hover_start_offset.lerp(orbit_offset, blend)
+			if _rain_hover_has_last_offset:
+				var motion := target_offset - _rain_hover_last_offset
+				if motion.length_squared() > 0.000001:
+					rotation = motion.angle()
+			else:
+				_rain_hover_has_last_offset = true
+			_rain_hover_last_offset = target_offset
+			position = center + target_offset
+			_spawn_position_set = true
+		else:
+			_update_center_shift(delta)
+			time += delta * Globals.bee_speed
+			var x = a_size * sin(time)
+			var y = b_size * sin(time) * cos(time)
+			position = center + Vector2(x, y)
+			_spawn_position_set = true
+
+			var dx = a_size * cos(time) * Globals.bee_speed
+			var dy = b_size * (cos(time)*cos(time) - sin(time)*sin(time)) * Globals.bee_speed
+
+			if Vector2(dx, dy).length() > 0:
+				rotation = Vector2(dx, dy).angle()
 		
 		_update_tooltip_transform()
 			
@@ -786,6 +932,8 @@ func _on_button_button_up() -> void:
 	is_dragging = false
 	if _state != BeeState.AWAKE:
 		return
+	if _rain_hover:
+		_start_rain_hover_entry()
 	if tooltip_hovered and not is_merging:
 		_show_tooltip()
 
