@@ -4,6 +4,8 @@
 [ext_resource type="Texture2D" uid="uid://cv7p5bxl4sufh" path="res://assets/Beehive_shadow.png" id="3_qorhp"]
 [ext_resource type="Script" uid="uid://b8cu18foic31c" path="res://scenes/beehive.gd" id="3_t5lks"]
 [ext_resource type="Texture2D" uid="uid://4i5one5p46p1" path="res://assets/ui/honey_fill.png" id="4_honey"]
+[ext_resource type="Shader" uid="uid://qpwvvxslrr0a" path="res://shaders/liquid_glass_track.gdshader" id="5_glass_track"]
+[ext_resource type="Shader" uid="uid://bw22a2t6iwhlr" path="res://shaders/honey_flow.gdshader" id="6_honey_flow"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_8d235"]
 
@@ -90,6 +92,50 @@ shader = SubResource("Shader_shine")
 shader_parameter/shine_progress = -0.4
 shader_parameter/shine_width = 0.2
 shader_parameter/shine_alpha = 0.3
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_hivestress_honey"]
+shader = ExtResource("6_honey_flow")
+shader_parameter/vertical = 0.0
+shader_parameter/fill_alpha_top = 0.9
+shader_parameter/fill_alpha_bottom = 0.85
+shader_parameter/top_color = Color(1, 0.88, 0.5, 1)
+shader_parameter/mid_color = Color(0.98, 0.68, 0.18, 1)
+shader_parameter/bottom_color = Color(0.78, 0.42, 0.08, 1)
+shader_parameter/tint_amount = 0.75
+shader_parameter/refraction_strength = 0.0015
+shader_parameter/gloss_color = Color(1, 0.96, 0.82, 1)
+shader_parameter/gloss_strength = 0.26
+shader_parameter/gloss_center = 0.18
+shader_parameter/gloss_width = 0.1
+shader_parameter/glow_strength = 0.05
+shader_parameter/contour_color = Color(1, 0.95, 0.78, 1)
+shader_parameter/contour_strength = 0.4
+shader_parameter/contour_width_x = 0.015
+shader_parameter/contour_width_y = 0.12
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_hivestress_bg"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_hivestress_fill"]
+texture = ExtResource("4_honey")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_hivestress_glass"]
+shader = ExtResource("5_glass_track")
+shader_parameter/inner_size = Vector2(100, 10)
+shader_parameter/padding = 6.0
+shader_parameter/corner_radius = 5.0
+shader_parameter/blur_radius = 2.0
+shader_parameter/glass_alpha = 0.3
+shader_parameter/glass_tint = Color(0.86, 0.93, 1, 0.26)
+shader_parameter/frost = 0.2
+shader_parameter/top_gloss = 0.22
+shader_parameter/gloss_color = Color(1, 0.97, 0.9, 1)
+shader_parameter/border_color = Color(1, 0.96, 0.86, 0.8)
+shader_parameter/border_width = 1.0
+shader_parameter/shadow_color = Color(0.08, 0.06, 0.04, 0.28)
 
 [sub_resource type="Animation" id="Animation_qorhp"]
 length = 0.001
@@ -186,28 +232,6 @@ _data = {
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_8d235"]
 size = Vector2(122, 135)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hivestress_bg"]
-bg_color = Color(0.24, 0.21, 0.16, 0.62)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.95686275, 0.89411765, 0.7607843, 0.8)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
-shadow_color = Color(0.18, 0.15, 0.1, 0.2)
-shadow_size = 4
-shadow_offset = Vector2(0, 2)
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_hivestress_fill"]
-texture = ExtResource("4_honey")
-texture_margin_left = 4.0
-texture_margin_top = 4.0
-texture_margin_right = 4.0
-texture_margin_bottom = 4.0
-
 [node name="Beehive" type="TextureButton" unique_id=2120330181 groups=["beehive"]]
 material = SubResource("ShaderMaterial_8d235")
 offset_right = 120.0
@@ -251,16 +275,26 @@ mouse_filter = 2
 [node name="StressIndicator" type="ProgressBar" parent="." unique_id=1527391042]
 visible = false
 z_index = 2
+material = SubResource("ShaderMaterial_hivestress_honey")
 layout_mode = 0
 offset_left = 10.0
 offset_top = -20.0
 offset_right = 110.0
 offset_bottom = -10.0
 mouse_filter = 2
-theme_override_styles/background = SubResource("StyleBoxFlat_hivestress_bg")
+theme_override_styles/background = SubResource("StyleBoxEmpty_hivestress_bg")
 theme_override_styles/fill = SubResource("StyleBoxTexture_hivestress_fill")
-max_value = 100.0
 show_percentage = false
+
+[node name="GlassTrack" type="ColorRect" parent="StressIndicator" unique_id=1527391043]
+show_behind_parent = true
+material = SubResource("ShaderMaterial_hivestress_glass")
+layout_mode = 0
+offset_left = -6.0
+offset_top = -6.0
+offset_right = 106.0
+offset_bottom = 16.0
+mouse_filter = 2
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=19840085]
 libraries/ = SubResource("AnimationLibrary_t5lks")
