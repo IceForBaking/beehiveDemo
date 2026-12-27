@@ -16,7 +16,6 @@
 [ext_resource type="Script" uid="uid://b54m5lxgscwub" path="res://scenes/beehive_shop.gd" id="10_q5onr"]
 [ext_resource type="Script" uid="uid://b7c247f7wbivh" path="res://scenes/galss_button.gd" id="13_dss4m"]
 [ext_resource type="AudioStream" uid="uid://dhdqevs8jjabn" path="res://sounds/Spring Break.wav" id="14_o8fc1"]
-[ext_resource type="Script" uid="uid://b7xa0xdyk43f4" path="res://scenes/dev_coins_button.gd" id="15_dss4m"]
 [ext_resource type="Texture2D" uid="uid://dxwrmm50c1413" path="res://assets/Bee.png" id="16_pm21f"]
 [ext_resource type="Texture2D" uid="uid://8e7jj81knjnl" path="res://assets/Bee3.png" id="17_2lf6f"]
 [ext_resource type="Texture2D" uid="uid://cre40o2j2owlf" path="res://assets/Beehive.png" id="18_bhv1"]
@@ -34,6 +33,11 @@
 [ext_resource type="Script" uid="uid://bpbnqmwxboqri" path="res://scenes/time_of_day_widget.gd" id="30_tod_script"]
 [ext_resource type="Shader" uid="uid://7eglereq0kx2" path="res://shaders/time_of_day_icon.gdshader" id="32_tod_icon"]
 [ext_resource type="Texture2D" uid="uid://t3pqcgwujlid" path="res://assets/smoker.png" id="33_smoker"]
+[ext_resource type="Texture2D" uid="uid://bd6hditsqbmqm" path="res://assets/umbrella.png" id="34_umbrella"]
+[ext_resource type="AudioStream" uid="uid://bru0seu8blfrg" path="res://sounds/Thunder.wav" id="35_thunder"]
+[ext_resource type="Shader" uid="uid://dpu2tl73jv3lt" path="res://shaders/rain_on_glass.gdshader" id="36_rain_glass"]
+[ext_resource type="Script" uid="uid://dstyue7h8wvc2" path="res://scenes/dev_tools_console.gd" id="37_dev_tools"]
+[ext_resource type="Script" uid="uid://bnqhfndksws6o" path="res://scenes/rain_system.gd" id="38_rain_system"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_k0juu"]
 shader = ExtResource("2_4wyf3")
@@ -56,6 +60,11 @@ shader_parameter/ray2_intensity = 0.346000016435
 shader_parameter/color = Color(0.9999998, 0.6698727, 0.23783875, 0.52156866)
 shader_parameter/hdr = false
 shader_parameter/seed = 8.155
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rain_glass"]
+shader = ExtResource("36_rain_glass")
+shader_parameter/rain_amount = 0.170000008075
+shader_parameter/blue_amount = 0.6
 
 [sub_resource type="SphereMesh" id="SphereMesh_w7kh3"]
 
@@ -614,6 +623,25 @@ shadow_color = Color(0, 0, 0, 0.25)
 shadow_size = 8
 shadow_offset = Vector2(0, 3)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dev_tools"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.08, 0.09, 0.11, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.7, 0.8, 0.95, 0.35)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0, 0, 0.25)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
+
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_tod"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_tod_icon"]
@@ -715,6 +743,17 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="RainGlassRect" type="ColorRect" parent="HUD" unique_id=1935006413]
+unique_name_in_owner = true
+visible = false
+material = SubResource("ShaderMaterial_rain_glass")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="BeehiveUI" type="MarginContainer" parent="HUD" unique_id=1900815448]
 anchors_preset = 15
@@ -878,7 +917,7 @@ layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 8
 theme_override_constants/h_separation = 20
-columns = 4
+columns = 5
 script = ExtResource("10_q5onr")
 
 [node name="SmokerSlot" type="Control" parent="HUD/BeehiveUI/BeehiveShop" unique_id=1351849201]
@@ -921,6 +960,62 @@ offset_top = -26.0
 grow_horizontal = 0
 grow_vertical = 0
 tooltip_text = "Перезарядка дымаря: 25 монет"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.18, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.72, 0.1, 1)
+theme_override_colors/font_hover_color = Color(1, 0.96, 0.5, 1)
+theme_override_colors/font_disabled_color = Color(1, 0.86, 0.3, 0.32)
+theme_override_colors/font_outline_color = Color(0.24, 0.11, 0.02, 0.92)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 24
+theme_override_styles/normal = SubResource("StyleBoxEmpty_ts3gi")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_ts3gi")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_ts3gi")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_ts3gi")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_ts3gi")
+text = "+"
+
+[node name="UmbrellaSlot" type="Control" parent="HUD/BeehiveUI/BeehiveShop" unique_id=1351849240]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 2
+
+[node name="UmbrellaButton" type="Button" parent="HUD/BeehiveUI/BeehiveShop/UmbrellaSlot" unique_id=1351849241]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+tooltip_text = "Зонт"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_constants/icon_max_width = 32
+theme_override_styles/normal = SubResource("StyleBoxFlat_smoker_normal")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_smoker_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_smoker_hover")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_smoker_disabled")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_ts3gi")
+toggle_mode = true
+icon = ExtResource("34_umbrella")
+icon_alignment = 1
+expand_icon = true
+
+[node name="UmbrellaRefillButton" type="Button" parent="HUD/BeehiveUI/BeehiveShop/UmbrellaSlot" unique_id=1351849242]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -26.0
+offset_top = -26.0
+grow_horizontal = 0
+grow_vertical = 0
+tooltip_text = "Перезарядка зонта: 25 монет"
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_override_colors/font_color = Color(1, 0.86, 0.18, 1)
@@ -1311,27 +1406,430 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_tab_hover")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_817gm")
 text = "▶"
 
-[node name="DevCont" type="HBoxContainer" parent="HUD" unique_id=1579806017]
-visible = false
-offset_top = 54.0
-offset_right = 40.0
-offset_bottom = 94.0
+[node name="DevToolsConsole" type="Control" parent="HUD" unique_id=2100000001]
+unique_name_in_owner = true
+z_index = 20
+layout_mode = 3
+anchors_preset = 0
+offset_left = 8.0
+offset_top = 86.0
+offset_right = 316.0
+offset_bottom = 610.0
 mouse_filter = 2
+script = ExtResource("37_dev_tools")
 
-[node name="Button" type="Button" parent="HUD/DevCont" unique_id=937640049]
-layout_mode = 2
-text = "Coins
-
-"
-script = ExtResource("15_dss4m")
-
-[node name="DevDebugLabel" type="Label" parent="HUD/DevCont" unique_id=1781975705]
-layout_mode = 2
+[node name="DevToolsToggleButton" type="Button" parent="HUD/DevToolsConsole" unique_id=2100000002]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 100.0
+offset_bottom = 30.0
+focus_mode = 0
 theme_override_font_sizes/font_size = 14
-text = "day_time: 0.000  is_night: false
-active: 0  sleeping: 0  transit: 0
-wake: 0.93-1.00 (guard 0.00) | sleep: 0.40-0.53 | night: 0.55-0.95"
-vertical_alignment = 1
+text = "⚙ Dev ▸"
+
+[node name="DevToolsPanel" type="PanelContainer" parent="HUD/DevToolsConsole" unique_id=2100000003]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_top = 36.0
+offset_right = 300.0
+offset_bottom = 530.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_dev_tools")
+
+[node name="DevToolsVBox" type="VBoxContainer" parent="HUD/DevToolsConsole/DevToolsPanel" unique_id=2100000004]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="DevToolsLabel" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000005]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Dev Tools"
+
+[node name="DebugModeToggle" type="CheckButton" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000057]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Выкл: дефолты из кода. Вкл: override-значения из консоли"
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
+text = "Debug mode"
+
+[node name="WeatherLabel" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000006]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Погода"
+
+[node name="WeatherButtons" type="HBoxContainer" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000007]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="WeatherSunnyButton" type="Button" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/WeatherButtons" unique_id=2100000008]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Солнечно"
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+toggle_mode = true
+text = "☀"
+
+[node name="WeatherCloudyButton" type="Button" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/WeatherButtons" unique_id=2100000009]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Облачно"
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+toggle_mode = true
+text = "☁"
+
+[node name="WeatherRainButton" type="Button" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/WeatherButtons" unique_id=2100000010]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Дождь"
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+toggle_mode = true
+text = "☂"
+
+[node name="WeatherStormButton" type="Button" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/WeatherButtons" unique_id=2100000011]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Гроза"
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+toggle_mode = true
+text = "⛈"
+
+[node name="NextDayButton" type="Button" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000012]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "Следующий день"
+
+[node name="MoneySep" type="HSeparator" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000053]
+layout_mode = 2
+
+[node name="MoneyRow" type="HBoxContainer" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000054]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="MoneyLabel" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/MoneyRow" unique_id=2100000055]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Money"
+
+[node name="DevAddMoneyButton" type="Button" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/MoneyRow" unique_id=2100000056]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Добавить 100000 монет"
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "+100000 монет"
+
+[node name="RainGlassSep" type="HSeparator" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000013]
+layout_mode = 2
+
+[node name="RainGlassLabel" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000014]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Rain on Glass (дождь/гроза)"
+
+[node name="RainAmountRow" type="HBoxContainer" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000015]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="RainAmountName" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/RainAmountRow" unique_id=2100000016]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "rain_amount"
+
+[node name="RainAmountSlider" type="HSlider" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/RainAmountRow" unique_id=2100000017]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+max_value = 1.0
+step = 0.01
+value = 0.17
+
+[node name="RainAmountValue" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/RainAmountRow" unique_id=2100000018]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "0.17"
+horizontal_alignment = 2
+
+[node name="BlueAmountRow" type="HBoxContainer" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000019]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BlueAmountName" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlueAmountRow" unique_id=2100000020]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "blue_amount"
+
+[node name="BlueAmountSlider" type="HSlider" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlueAmountRow" unique_id=2100000021]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+max_value = 1.0
+step = 0.01
+value = 0.6
+
+[node name="BlueAmountValue" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlueAmountRow" unique_id=2100000022]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "0.60"
+horizontal_alignment = 2
+
+[node name="BounceRow" type="HBoxContainer" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000058]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BounceName" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BounceRow" unique_id=2100000059]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+tooltip_text = "Сила отскока капель от купола зонта (restitution), 0–0.5"
+theme_override_font_sizes/font_size = 12
+text = "Bounce"
+
+[node name="BounceSlider" type="HSlider" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BounceRow" unique_id=2100000060]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+max_value = 0.5
+step = 0.01
+value = 0.12
+
+[node name="BounceValue" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BounceRow" unique_id=2100000061]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "0.12"
+horizontal_alignment = 2
+
+[node name="ResetButtonsRow" type="HBoxContainer" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000051]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="RainGlassResetButton" type="Button" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/ResetButtonsRow" unique_id=2100000023]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Сбросить Rain on Glass к значениям текущей погоды"
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
+text = "Reset Rain on Glass"
+
+[node name="ResetInitialButton" type="Button" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/ResetButtonsRow" unique_id=2100000052]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Вернуть Rain on Glass и Blur к значениям, которые были при запуске"
+focus_mode = 0
+theme_override_font_sizes/font_size = 12
+text = "К исходным"
+
+[node name="BlurSep" type="HSeparator" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000024]
+layout_mode = 2
+
+[node name="BlurLabel" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000025]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Blur (blur.gdshader)"
+
+[node name="BlurSamplesRow" type="HBoxContainer" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000026]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BlurSamplesName" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlurSamplesRow" unique_id=2100000027]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "samples"
+
+[node name="BlurSamplesSlider" type="HSlider" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlurSamplesRow" unique_id=2100000028]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+min_value = 1.0
+max_value = 50.0
+value = 20.0
+
+[node name="BlurSamplesValue" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlurSamplesRow" unique_id=2100000029]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "20"
+horizontal_alignment = 2
+
+[node name="BlurLodRow" type="HBoxContainer" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000030]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BlurLodName" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlurLodRow" unique_id=2100000031]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "lod"
+
+[node name="BlurLodSlider" type="HSlider" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlurLodRow" unique_id=2100000032]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+max_value = 4.0
+value = 2.0
+
+[node name="BlurLodValue" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlurLodRow" unique_id=2100000033]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "2"
+horizontal_alignment = 2
+
+[node name="BlurTintLabel" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000034]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "tint_color (RGBA)"
+
+[node name="BlurTintRRow" type="HBoxContainer" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000035]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BlurTintRName" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlurTintRRow" unique_id=2100000036]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "R"
+
+[node name="BlurTintRSlider" type="HSlider" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlurTintRRow" unique_id=2100000037]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+max_value = 1.0
+step = 0.01
+
+[node name="BlurTintRValue" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlurTintRRow" unique_id=2100000038]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "0.00"
+horizontal_alignment = 2
+
+[node name="BlurTintGRow" type="HBoxContainer" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000039]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BlurTintGName" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlurTintGRow" unique_id=2100000040]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "G"
+
+[node name="BlurTintGSlider" type="HSlider" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlurTintGRow" unique_id=2100000041]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+max_value = 1.0
+step = 0.01
+
+[node name="BlurTintGValue" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlurTintGRow" unique_id=2100000042]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "0.00"
+horizontal_alignment = 2
+
+[node name="BlurTintBRow" type="HBoxContainer" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000043]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BlurTintBName" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlurTintBRow" unique_id=2100000044]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "B"
+
+[node name="BlurTintBSlider" type="HSlider" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlurTintBRow" unique_id=2100000045]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+max_value = 1.0
+step = 0.01
+
+[node name="BlurTintBValue" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlurTintBRow" unique_id=2100000046]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "0.00"
+horizontal_alignment = 2
+
+[node name="BlurTintARow" type="HBoxContainer" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox" unique_id=2100000047]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BlurTintAName" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlurTintARow" unique_id=2100000048]
+custom_minimum_size = Vector2(92, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "A"
+
+[node name="BlurTintASlider" type="HSlider" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlurTintARow" unique_id=2100000049]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+max_value = 1.0
+step = 0.01
+
+[node name="BlurTintAValue" type="Label" parent="HUD/DevToolsConsole/DevToolsPanel/DevToolsVBox/BlurTintARow" unique_id=2100000050]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "0.00"
+horizontal_alignment = 2
 
 [node name="TimeOfDayWidget" type="Control" parent="HUD" unique_id=692718595]
 layout_mode = 3
@@ -1372,28 +1870,93 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
+[node name="WeatherMiniIcon" type="TextureRect" parent="HUD/TimeOfDayWidget/CompactButton" unique_id=1632138490]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -12.0
+offset_top = -18.0
+offset_right = 22.0
+offset_bottom = 12.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="WeatherMiniSymbol" type="Label" parent="HUD/TimeOfDayWidget/CompactButton" unique_id=1632138491]
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -12.0
+offset_top = -20.0
+offset_right = 16.0
+offset_bottom = 10.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 0.96, 0.88, 1)
+theme_override_font_sizes/font_size = 18
+text = "☁"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="InfoPanel" type="PanelContainer" parent="HUD/TimeOfDayWidget" unique_id=2114065483]
 visible = false
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -268.0
+offset_left = -344.0
 offset_top = 10.0
 offset_right = -76.0
-offset_bottom = 66.0
+offset_bottom = 124.0
 grow_horizontal = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_tod_info")
 
-[node name="InfoLabel" type="Label" parent="HUD/TimeOfDayWidget/InfoPanel" unique_id=1279418556]
+[node name="InfoVBox" type="VBoxContainer" parent="HUD/TimeOfDayWidget/InfoPanel" unique_id=2114065484]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="InfoLabel" type="Label" parent="HUD/TimeOfDayWidget/InfoPanel/InfoVBox" unique_id=1279418556]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.96, 0.9, 0.95)
-theme_override_font_sizes/font_size = 15
-text = "Понедельник
-Завтра: —"
+theme_override_font_sizes/font_size = 14
+text = "Понедельник"
 horizontal_alignment = 1
-vertical_alignment = 1
+
+[node name="WeatherRow" type="HBoxContainer" parent="HUD/TimeOfDayWidget/InfoPanel/InfoVBox" unique_id=2114065485]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="WeatherIcon" type="TextureRect" parent="HUD/TimeOfDayWidget/InfoPanel/InfoVBox/WeatherRow" unique_id=2114065486]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="WeatherSymbol" type="Label" parent="HUD/TimeOfDayWidget/InfoPanel/InfoVBox/WeatherRow" unique_id=2114065487]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "☁"
+
+[node name="WeatherNameLabel" type="Label" parent="HUD/TimeOfDayWidget/InfoPanel/InfoVBox/WeatherRow" unique_id=2114065488]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.9, 1)
+theme_override_font_sizes/font_size = 16
+text = "Завтра: —"
+
+[node name="WeatherEffectLabel" type="Label" parent="HUD/TimeOfDayWidget/InfoPanel/InfoVBox" unique_id=2114065489]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.9, 0.96, 0.9)
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 1
+autowrap_mode = 2
 
 [node name="SmokerCursor" type="TextureRect" parent="HUD" unique_id=1351849220]
 unique_name_in_owner = true
@@ -1441,6 +2004,31 @@ value = 100.0
 fill_mode = 3
 show_percentage = false
 
+[node name="UmbrellaCursor" type="TextureRect" parent="HUD" unique_id=1351849244]
+unique_name_in_owner = true
+visible = false
+z_index = 6
+offset_right = 160.0
+offset_bottom = 160.0
+pivot_offset = Vector2(80, 80)
+mouse_filter = 2
+texture = ExtResource("34_umbrella")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="UmbrellaChargeBar" type="ProgressBar" parent="HUD" unique_id=1351849246]
+unique_name_in_owner = true
+visible = false
+z_index = 4
+offset_right = 14.0
+offset_bottom = 132.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_smoker_charge_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_smoker_charge_fill")
+value = 100.0
+fill_mode = 3
+show_percentage = false
+
 [node name="StingFlash" type="ColorRect" parent="HUD" unique_id=1351849230]
 unique_name_in_owner = true
 visible = false
@@ -1453,6 +2041,23 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(0.88, 0.12, 0.1, 1)
+
+[node name="WeatherLayer" type="CanvasLayer" parent="." unique_id=1935006410]
+layer = -1
+
+[node name="RainParticles" type="Node2D" parent="WeatherLayer" unique_id=1935006411]
+script = ExtResource("38_rain_system")
+
+[node name="LightningFlash" type="ColorRect" parent="WeatherLayer" unique_id=1935006412]
+visible = false
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0.97, 0.82, 1)
 
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1412169842]
 stream = ExtResource("14_o8fc1")
@@ -1525,6 +2130,19 @@ stream = ExtResource("27_highlight")
 volume_db = -24.0
 bus = &"UI"
 
+[node name="RainAmbientPlayer" type="AudioStreamPlayer" parent="." unique_id=1412169850]
+volume_db = -60.0
+bus = &"Ambient"
+
+[node name="ThunderPlayer" type="AudioStreamPlayer" parent="." unique_id=1412169851]
+stream = ExtResource("35_thunder")
+volume_db = -6.0
+bus = &"SFX"
+
+[node name="UmbrellaSoundPlayer" type="AudioStreamPlayer" parent="." unique_id=1412169852]
+volume_db = -16.0
+bus = &"UI"
+
 [connection signal="mouse_entered" from="HUD/BeehiveUI/PlaceContainer/ColorRect" to="HUD/BeehiveUI/PlaceContainer" method="_on_color_rect_mouse_entered"]
 [connection signal="mouse_exited" from="HUD/BeehiveUI/PlaceContainer/ColorRect" to="HUD/BeehiveUI/PlaceContainer" method="_on_color_rect_mouse_exited"]
 [connection signal="pressed" from="HUD/BeehiveUI/BeehiveShop/BuyBeeButton" to="HUD/BeehiveUI/BeehiveShop" method="_on_buy_bee_button_pressed"]
@@ -1532,4 +2150,3 @@ bus = &"UI"
 [connection signal="check_max_beehives" from="HUD/BeehiveUI/BeehiveShop/BeehiveBuyingButton" to="HUD/BeehiveUI/BeehiveShop" method="_on_beehive_buying_button_check_max_beehives"]
 [connection signal="pressed" from="HUD/BeehiveUI/BeehiveShop/SellHoneyButton" to="HUD/BeehiveUI/BeehiveShop" method="_on_sell_honey_button_pressed"]
 [connection signal="pressed" from="HUD/HoneyShop/ColorRect/VBoxContainer/PanelBodyClip/PanelBody/ButtonsBlock/UpgradeHiveButton" to="HUD" method="_on_upgrade_hive_pressed"]
-[connection signal="pressed" from="HUD/DevCont/Button" to="HUD/DevCont/Button" method="_on_pressed"]

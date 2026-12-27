@@ -56,6 +56,8 @@ func _ready() -> void:
 	EventBus.hive_selected.connect(_on_hive_selected)
 	EventBus.beehive_changed.connect(_on_beehive_changed)
 	EventBus.smoker_mode_changed.connect(_on_smoker_mode_changed)
+	EventBus.umbrella_mode_changed.connect(_on_umbrella_mode_changed)
+	EventBus.weather_changed.connect(_on_weather_changed)
 	_shadow_base_alpha = shadow.modulate.a
 	selection_glow.visible = false
 	selection_glow.modulate = Color(1, 1, 1, 0.0)
@@ -180,13 +182,59 @@ func _schedule_smoke_wake(bee, id: int, generation: int) -> void:
 	if bee.has_method("wake_from_smoke"):
 		bee.wake_from_smoke()
 
+func _is_weather_hiding() -> bool:
+	return Globals.is_weather_flag("bee_hide")
+
+func _on_weather_changed(_weather_type: String) -> void:
+	if _is_weather_hiding():
+		_hide_all_bees_for_weather()
+	else:
+		_wake_weather_hidden_bees()
+	_update_stress_indicator()
+
+func _hide_all_bees_for_weather() -> void:
+	for bee in bees.duplicate():
+		if bee == null or not is_instance_valid(bee):
+			continue
+		if bee.has_method("hide_from_weather"):
+			bee.hide_from_weather()
+
+func _wake_weather_hidden_bees() -> void:
+	for bee in bees.duplicate():
+		if bee == null or not is_instance_valid(bee):
+			continue
+		if bee.has_method("wake_from_weather"):
+			bee.wake_from_weather()
+
+func reset_stress() -> void:
+	var had_stress := stress > 0.0 or is_overstressed
+	stress = 0.0
+	is_overstressed = false
+	_tap_times.clear()
+	_time_since_tap = 0.0
+	if had_stress:
+		EventBus.hive_stress_changed.emit(self, stress)
+	_update_stress_indicator()
+
 func _tick_stress(delta: float) -> void:
 	_clock += delta
 	_time_since_tap += delta
 	while not _tap_times.is_empty() and _clock - _tap_times[0] > Globals.STRESS_TAP_RATE_WINDOW:
 		_tap_times.pop_front()
+	var stress_per_sec := float(Globals.weather_effects.get("stress_per_sec", 0.0))
+	var umbrella_per_sec := float(Globals.weather_effects.get("umbrella_stress_per_sec", 0.0))
+	# Empty hives never accumulate weather stress; any leftover stress recovers naturally.
+	if not bees.is_empty() and (stress_per_sec > 0.0 or umbrella_per_sec != 0.0):
+		if UmbrellaManager.is_hive_protected(self):
+			if not is_zero_approx(umbrella_per_sec):
+				_apply_stress(umbrella_per_sec * delta)
+		elif not is_zero_approx(stress_per_sec):
+			_apply_stress(stress_per_sec * delta)
+		return
 	if stress > 0.0 and _time_since_tap >= Globals.STRESS_DECAY_DELAY:
-		reduce_stress(Globals.STRESS_DECAY_PER_SEC * delta, "natural")
+		var decay_mult := float(Globals.weather_effects.get("stress_decay_mult", 1.0))
+		if decay_mult > 0.0:
+			reduce_stress(Globals.STRESS_DECAY_PER_SEC * decay_mult * delta, "natural")
 
 func add_stress(amount: float, source: String = "tap") -> void:
 	if amount <= 0.0 or bees.is_empty():
@@ -199,6 +247,8 @@ func add_stress(amount: float, source: String = "tap") -> void:
 func reduce_stress(amount: float, source: String = "natural") -> void:
 	if amount <= 0.0:
 		return
+	if source == "smoker" and not bool(Globals.weather_effects.get("smoker_works", true)):
+		return
 	var mult: float = float(stress_relief_multipliers.get(source, 1.0))
 	if mult <= 0.0:
 		return
@@ -206,6 +256,8 @@ func reduce_stress(amount: float, source: String = "natural") -> void:
 
 func _apply_stress(delta_stress: float) -> void:
 	if is_zero_approx(delta_stress):
+		return
+	if delta_stress > 0.0 and bees.is_empty():
 		return
 	var previous := stress
 	stress = clampf(stress + delta_stress, 0.0, Globals.STRESS_MAX)
@@ -287,12 +339,13 @@ func _register_tap_stress() -> void:
 	var tps := float(_tap_times.size()) / Globals.STRESS_TAP_RATE_WINDOW
 	var rate_mult := clampf(1.0 + tps * Globals.STRESS_TAP_RATE_BONUS_PER_TPS, 1.0, Globals.STRESS_TAP_RATE_MAX_MULT)
 	var bee_mult := 1.0 + float(bees.size()) * Globals.STRESS_TAP_PER_BEE
-	add_stress(Globals.STRESS_TAP_BASE * rate_mult * bee_mult, "tap")
+	var weather_mult := float(Globals.weather_effects.get("stress_tap_mult", 1.0))
+	add_stress(Globals.STRESS_TAP_BASE * rate_mult * bee_mult * weather_mult, "tap")
 
 func _should_show_stress_indicator() -> bool:
 	if bees.is_empty():
 		return is_overstressed or stress > Globals.STRESS_OVERSTRESS_RECOVERY
-	return _is_selected or SmokerManager.is_active or is_overstressed
+	return _is_selected or SmokerManager.is_active or is_overstressed or float(Globals.weather_effects.get("stress_per_sec", 0.0)) > 0.0
 
 func _update_stress_indicator() -> void:
 	if stress_indicator == null:
@@ -308,6 +361,12 @@ func _update_stress_indicator() -> void:
 		stress_indicator.modulate = Color.WHITE
 
 func _on_smoker_mode_changed(active: bool) -> void:
+	if active:
+		_is_hovered = false
+		_update_scale()
+	_update_stress_indicator()
+
+func _on_umbrella_mode_changed(active: bool) -> void:
 	if active:
 		_is_hovered = false
 		_update_scale()
@@ -439,6 +498,8 @@ func add_bee(bee) -> void:
 	used_cells += Globals.bee_cell_cost(bee.level)
 	Globals.hive_cells_update(self)
 	_update_stress_indicator()
+	if _is_weather_hiding() and bee.is_inside_tree() and bee.has_method("hide_from_weather"):
+		bee.hide_from_weather()
 
 func remove_bee(bee) -> void:
 	if bee == null:
@@ -469,7 +530,7 @@ func honey_spawn(pos: Vector2) -> void:
 	add_child(honey)
 
 func _on_mouse_entered() -> void:
-	if is_picking or SmokerManager.is_active:
+	if is_picking or SmokerManager.is_active or UmbrellaManager.is_active:
 		return
 	_is_hovered = true
 	_update_scale()
@@ -486,7 +547,7 @@ func _on_mouse_exited() -> void:
 		_show_selection_glow()
 
 func _on_gui_input(event: InputEvent) -> void:
-	if SmokerManager.is_active:
+	if SmokerManager.is_active or UmbrellaManager.is_active:
 		return
 	if event is InputEventMouseButton and is_picking == false:
 		if event.button_mask == MOUSE_BUTTON_LEFT and event.is_pressed():
@@ -499,7 +560,7 @@ func _on_gui_input(event: InputEvent) -> void:
 			if is_production_blocked():
 				EventBus.error_sound_requested.emit()
 				return
-			Globals.honey_points_update(bee_points_updater)
+			Globals.add_weather_honey(bee_points_updater)
 			EventBus.tap_sound_requested.emit()
 			honey_spawn(get_local_mouse_position())
 			_register_tap_stress()

@@ -24,6 +24,7 @@ EventBus="*res://globals/EventBus.gd"
 Globals="*res://globals/Globals.gd"
 MergeManager="*uid://cevfou3i1kbmo"
 SmokerManager="*res://globals/SmokerManager.gd"
+UmbrellaManager="*res://globals/UmbrellaManager.gd"
 
 [display]
 

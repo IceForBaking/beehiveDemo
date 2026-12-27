@@ -67,6 +67,7 @@ var _center_shift_timer := 0.0
 var _center_shifting := false
 var _has_smoke_avoid := false
 var _smoke_avoid_zone := Rect2()
+var _hide_cause: String = ""
 
 var time := 0.0
 var speed := randf_range(1.2, 2.0)  
@@ -206,6 +207,7 @@ func _can_hum() -> bool:
 	return _state == BeeState.AWAKE and not Globals.is_night
 
 func _enter_sleep_immediately() -> void:
+	_hide_cause = ""
 	_state = BeeState.SLEEPING
 	_center_shifting = false
 	_center_target = center
@@ -270,6 +272,7 @@ func _kill_state_tween() -> void:
 
 func _enter_sleep_from_hidden() -> void:
 	_kill_state_tween()
+	_hide_cause = ""
 	_state = BeeState.SLEEPING
 	_center_shifting = false
 	_center_target = center
@@ -285,12 +288,21 @@ func _enter_sleep_from_hidden() -> void:
 	visible = false
 
 func hide_from_smoke() -> void:
+	_begin_hide("smoke")
+
+func hide_from_weather() -> void:
+	_begin_hide("weather")
+
+func _begin_hide(cause: String) -> void:
 	if Globals.is_night:
+		return
+	if _state == BeeState.HIDING or _state == BeeState.HIDDEN:
 		return
 	if _state != BeeState.AWAKE:
 		return
 	if is_merging or is_dragging or not visible:
 		return
+	_hide_cause = cause
 	_state = BeeState.HIDING
 	_center_shifting = false
 	_center_target = center
@@ -322,12 +334,21 @@ func hide_from_smoke() -> void:
 	_state = BeeState.HIDDEN
 
 func wake_from_smoke() -> void:
+	_wake_from_hide("smoke")
+
+func wake_from_weather() -> void:
+	_wake_from_hide("weather")
+
+func _wake_from_hide(cause: String) -> void:
 	if _state != BeeState.HIDING and _state != BeeState.HIDDEN:
+		return
+	if not _hide_cause.is_empty() and _hide_cause != cause:
 		return
 	if Globals.is_night:
 		_enter_sleep_from_hidden()
 		return
 	var from_hidden: bool = _state == BeeState.HIDDEN
+	_hide_cause = ""
 	_kill_state_tween()
 	_state = BeeState.WAKING
 	monitorable = true
@@ -356,8 +377,13 @@ func wake_from_smoke() -> void:
 		_stop_timer()
 		harvest_timer.start()
 		_start_hum_delayed()
+	_rehide_after_wake()
+
+func _rehide_after_wake() -> void:
 	if hive != null and is_instance_valid(hive) and hive.is_being_smoked:
 		hide_from_smoke()
+	elif Globals.is_weather_flag("bee_hide"):
+		hide_from_weather()
 
 func wake_up() -> void:
 	if Globals.is_night and Globals.day_time < Globals.WAKE_THRESHOLD_MIN:
@@ -393,8 +419,7 @@ func wake_up() -> void:
 		_stop_timer()
 		harvest_timer.start()
 		_start_hum_delayed()
-	if hive != null and is_instance_valid(hive) and hive.is_being_smoked:
-		hide_from_smoke()
+	_rehide_after_wake()
 
 func _init_hum() -> void:
 	var scene_pitch := audio_stream_player.pitch_scale
@@ -508,7 +533,7 @@ func flee_from_hive() -> void:
 		queue_free()
 
 func _on_button_mouse_entered() -> void:
-	if _state != BeeState.AWAKE or SmokerManager.is_active:
+	if _state != BeeState.AWAKE or SmokerManager.is_active or UmbrellaManager.is_active:
 		return
 	tooltip_hovered = true
 	if not is_dragging and not is_merging:
@@ -705,7 +730,7 @@ func _process(delta):
 		_hide_tooltip()
 		return
 	_update_hum_modulation(delta)
-	if SmokerManager.is_active and is_dragging:
+	if (SmokerManager.is_active or UmbrellaManager.is_active) and is_dragging:
 		_release_drag()
 	if is_dragging:
 		_hide_tooltip()
@@ -737,7 +762,7 @@ func _on_timer_timeout() -> void:
 		return
 	if hive != null and is_instance_valid(hive) and hive.has_method("is_production_blocked") and hive.is_production_blocked():
 		return
-	Globals.honey_points_update(update_from_bee)
+	Globals.add_weather_honey(update_from_bee)
 	
 func _get_camera_zoom() -> float:
 	var camera := get_viewport().get_camera_2d()
@@ -746,7 +771,7 @@ func _get_camera_zoom() -> float:
 	return maxf(camera.zoom.x, camera.zoom.y)
 
 func _can_start_drag() -> bool:
-	return not Globals.is_night and _state == BeeState.AWAKE and not SmokerManager.is_active and _get_camera_zoom() > DRAG_MIN_ZOOM + DRAG_ZOOM_EPSILON
+	return not Globals.is_night and _state == BeeState.AWAKE and not SmokerManager.is_active and not UmbrellaManager.is_active and _get_camera_zoom() > DRAG_MIN_ZOOM + DRAG_ZOOM_EPSILON
 
 func _on_button_button_down() -> void:
 	if not _can_start_drag():
@@ -765,9 +790,11 @@ func _on_button_button_up() -> void:
 		_show_tooltip()
 
 func _on_area_entered(area: Area2D) -> void:
-	if _state != BeeState.AWAKE or Globals.is_night or SmokerManager.is_active:
+	if _state != BeeState.AWAKE or Globals.is_night or SmokerManager.is_active or UmbrellaManager.is_active:
 		return
 	if is_merging or MergeManager.is_merging_all:
+		return
+	if not MergeManager.is_weather_merge_allowed():
 		return
 	if not (area is Bee) or not area.is_awake():
 		return

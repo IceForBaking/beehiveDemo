@@ -47,12 +47,59 @@ const GLOW_COLOR_NIGHT := Color(0.70, 0.82, 1.0, 1.0)
 const GLOW_NIGHT_START := 0.53
 const GLOW_NIGHT_FULL := 0.57
 const GLOW_DAY_START := 0.95
+const RAIN_SOUND_PATH := "res://sounds/Thunder.wav"
+const RAIN_AMBIENT_DB := -13.0
+const RAIN_AMBIENT_SILENCE_DB := -60.0
+const RAIN_CROSSFADE_DURATION := 1.2
+const THUNDER_VOLUME_DB := -6.0
+const THUNDER_DELAY_MIN := 0.1
+const THUNDER_DELAY_MAX := 0.7
+const LIGHTNING_INTERVAL_MIN := 3.0
+const LIGHTNING_INTERVAL_MAX := 8.0
+const LIGHTNING_FLASH_ALPHA := 0.55
+const WEATHER_TINT_SPEED := 1.6
+const UMBRELLA_SOUND_DB := -16.0
+const RAIN_GLASS_RAIN_AMOUNT := 0.17
+const RAIN_GLASS_RAIN_BLUE := 0.6
+const RAIN_GLASS_STORM_AMOUNT := 1.0
+const RAIN_GLASS_STORM_BLUE := 1.0
+const BLUR_DEFAULT_SAMPLES := 20
+const BLUR_DEFAULT_LOD := 2
+const BLUR_DEFAULT_TINT := Color(0.0, 0.0, 0.0, 0.0)
+const UMBRELLA_DOME_CENTER_Y_FRAC := 47.0 / 112.0
+const UMBRELLA_DOME_RX_FRAC := 46.5 / 112.0
+const UMBRELLA_DOME_RY_FRAC := 40.0 / 112.0
 
 var _background_rect: TextureRect
+var _light_rect: ColorRect
 var _light_material: ShaderMaterial
+var _rain_glass_rect: ColorRect
+var _rain_glass_material: ShaderMaterial
+var _rain_glass_mode: String = ""
+var _rain_glass_overrides: Dictionary = {}
+var _blur_rect: ColorRect
+var _blur_material: ShaderMaterial
+var _blur_default_samples: int = BLUR_DEFAULT_SAMPLES
+var _blur_default_lod: int = BLUR_DEFAULT_LOD
+var _blur_default_tint: Color = BLUR_DEFAULT_TINT
+var _blur_overrides: Dictionary = {}
+var debug_mode_enabled: bool = false
 var _night_music_player: AudioStreamPlayer
 var _is_night_music := false
 var _music_tween: Tween
+var _rain_particles
+var _umbrella_cursor: Control
+var _lightning_flash: ColorRect
+var _thunder_player: AudioStreamPlayer
+var _rain_ambient_player: AudioStreamPlayer
+var _umbrella_sound_player: AudioStreamPlayer
+var _weather_tint_current := Color.WHITE
+var _is_rain_ambient := false
+var _rain_tween: Tween
+var _lightning_timer := 0.0
+var _lightning_tween: Tween
+var _umbrella_open_stream: AudioStreamWAV
+var _umbrella_close_stream: AudioStreamWAV
 
 
 @onready var tap_sound_player: AudioStreamPlayer = $TapSoundPlayer
@@ -86,12 +133,33 @@ func _ready() -> void:
 	EventBus.panel_sound_requested.connect(_on_panel_sound_requested)
 	EventBus.error_sound_requested.connect(_on_error_sound_requested)
 	EventBus.hover_sound_requested.connect(_on_hover_sound_requested)
+	EventBus.umbrella_open_changed.connect(_on_umbrella_open_changed)
 	_background_rect = $HUD/TextureRect
+	_rain_particles = get_node_or_null("WeatherLayer/RainParticles")
+	_umbrella_cursor = get_node_or_null("HUD/UmbrellaCursor") as Control
+	_lightning_flash = get_node_or_null("WeatherLayer/LightningFlash") as ColorRect
+	_thunder_player = get_node_or_null("ThunderPlayer") as AudioStreamPlayer
+	_rain_ambient_player = get_node_or_null("RainAmbientPlayer") as AudioStreamPlayer
+	_umbrella_sound_player = get_node_or_null("UmbrellaSoundPlayer") as AudioStreamPlayer
+	_layout_weather_fx()
+	if get_viewport() != null:
+		get_viewport().size_changed.connect(_layout_weather_fx)
+	if _lightning_flash != null:
+		_lightning_flash.visible = false
+		_lightning_flash.modulate.a = 0.0
+	_weather_tint_current = _get_weather_target_tint()
+	_setup_weather_audio()
 	var light_rect = get_node_or_null("HUD/ColorRect2")
 	if light_rect != null and light_rect.material is ShaderMaterial:
+		_light_rect = light_rect as ColorRect
 		_light_material = light_rect.material.duplicate()
 		light_rect.material = _light_material
+	_rain_glass_rect = get_node_or_null("HUD/RainGlassRect") as ColorRect
+	if _rain_glass_rect != null and _rain_glass_rect.material is ShaderMaterial:
+		_rain_glass_material = _rain_glass_rect.material
+	_setup_blur_material()
 	_setup_music()
+	_update_rain_glass_visuals()
 	_apply_day_night_visuals()
 
 func _setup_music() -> void:
@@ -163,9 +231,302 @@ func _finish_music_crossfade(player: AudioStreamPlayer) -> void:
 	if player != null and is_instance_valid(player):
 		player.stop()
 
-func _process(_delta: float) -> void:
+func _get_weather_target_tint() -> Color:
+	var tint: Color = Globals.weather_effects.get("tint", Color.WHITE)
+	return tint
+
+func _layout_weather_fx() -> void:
+	if _rain_particles == null:
+		return
+	var view_size := get_viewport().get_visible_rect().size
+	_rain_particles.set_view_size(view_size)
+
+func _setup_weather_audio() -> void:
+	if _rain_ambient_player != null:
+		var rain_stream: AudioStream = null
+		if ResourceLoader.exists(RAIN_SOUND_PATH):
+			rain_stream = load(RAIN_SOUND_PATH)
+		_rain_ambient_player.stream = _make_looped_stream(rain_stream)
+		_rain_ambient_player.bus = &"Ambient"
+		_is_rain_ambient = bool(Globals.weather_effects.get("rain_visual", false))
+		if _is_rain_ambient and _rain_ambient_player.stream != null:
+			_rain_ambient_player.volume_db = RAIN_AMBIENT_DB
+			_rain_ambient_player.play()
+		else:
+			_rain_ambient_player.volume_db = RAIN_AMBIENT_SILENCE_DB
+			_rain_ambient_player.stop()
+	if _umbrella_sound_player != null:
+		_umbrella_sound_player.bus = &"UI"
+		_umbrella_sound_player.volume_db = UMBRELLA_SOUND_DB
+		_umbrella_open_stream = _make_whoosh_stream(0.16, true)
+		_umbrella_close_stream = _make_whoosh_stream(0.15, false)
+	if _thunder_player != null:
+		_thunder_player.bus = &"SFX"
+		_thunder_player.volume_db = THUNDER_VOLUME_DB
+	_lightning_timer = randf_range(LIGHTNING_INTERVAL_MIN, LIGHTNING_INTERVAL_MAX)
+
+func _make_whoosh_stream(duration: float, rising: bool) -> AudioStreamWAV:
+	var mix_rate := 22050
+	var frames := maxi(int(duration * float(mix_rate)), 1)
+	var data := PackedByteArray()
+	data.resize(frames * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 90210 if rising else 40320
+	var filtered := 0.0
+	for i in frames:
+		var t := float(i) / float(frames)
+		var envelope := sin(t * PI)
+		var noise := rng.randf_range(-1.0, 1.0)
+		var alpha := lerpf(0.04, 0.30, t if rising else 1.0 - t)
+		filtered += alpha * (noise - filtered)
+		var sample := int(clampf(filtered * envelope * 1.6, -1.0, 1.0) * 32767.0)
+		data.encode_s16(i * 2, sample)
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = mix_rate
+	stream.stereo = false
+	stream.data = data
+	return stream
+
+func _on_umbrella_open_changed(open: bool) -> void:
+	if _umbrella_sound_player == null:
+		return
+	_umbrella_sound_player.stream = _umbrella_open_stream if open else _umbrella_close_stream
+	_umbrella_sound_player.pitch_scale = 1.0 if open else 0.9
+	_umbrella_sound_player.play()
+
+func _update_weather_state(delta: float) -> void:
+	var target_tint := _get_weather_target_tint()
+	var weight := 1.0 - exp(-delta * WEATHER_TINT_SPEED)
+	_weather_tint_current = _weather_tint_current.lerp(target_tint, weight)
+	_update_rain_glass_visuals()
+	if _rain_particles != null:
+		var want_rain := bool(Globals.weather_effects.get("rain_visual", false))
+		if _rain_particles.emitting != want_rain:
+			_rain_particles.emitting = want_rain
+		_update_rain_umbrella_dome()
+		_update_rain_hive_roofs()
+	if bool(Globals.weather_effects.get("lightning", false)):
+		_lightning_timer -= delta
+		if _lightning_timer <= 0.0:
+			_lightning_timer = randf_range(LIGHTNING_INTERVAL_MIN, LIGHTNING_INTERVAL_MAX)
+			_trigger_lightning()
+	else:
+		_lightning_timer = minf(_lightning_timer, randf_range(LIGHTNING_INTERVAL_MIN, LIGHTNING_INTERVAL_MAX))
+
+func set_rain_bounce(value: float) -> void:
+	if _rain_particles != null and _rain_particles.has_method("set_bounce_restitution"):
+		_rain_particles.set_bounce_restitution(value)
+
+func get_umbrella_dome_state() -> Dictionary:
+	if not UmbrellaManager.is_open or _umbrella_cursor == null or not _umbrella_cursor.visible:
+		return {}
+	var dome_xform := _umbrella_cursor.get_global_transform_with_canvas()
+	var cursor_size := _umbrella_cursor.size
+	var dome_center: Vector2 = dome_xform * Vector2(
+		cursor_size.x * 0.5,
+		cursor_size.y * UMBRELLA_DOME_CENTER_Y_FRAC
+	)
+	var dome_scale := dome_xform.get_scale().abs()
+	var dome_radii := Vector2(
+		cursor_size.x * UMBRELLA_DOME_RX_FRAC * dome_scale.x,
+		cursor_size.y * UMBRELLA_DOME_RY_FRAC * dome_scale.y
+	)
+	return {"center": dome_center, "radii": dome_radii}
+
+func _update_rain_umbrella_dome() -> void:
+	if _rain_particles == null:
+		return
+	var dome := get_umbrella_dome_state()
+	if dome.is_empty():
+		_rain_particles.clear_umbrella_dome()
+		return
+	_rain_particles.set_umbrella_dome(dome["center"], dome["radii"])
+
+func _update_rain_hive_roofs() -> void:
+	if _rain_particles == null or not _rain_particles.has_method("set_hive_roofs"):
+		return
+	var roofs: Array = []
+	for hive in Globals.get_hives():
+		if hive == null or not is_instance_valid(hive) or not (hive is Control):
+			continue
+		var control := hive as Control
+		if control.size.x <= 0.0 or control.size.y <= 0.0:
+			continue
+		roofs.append(control.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, control.size))
+	_rain_particles.set_hive_roofs(roofs)
+
+func _update_rain_glass_visuals() -> void:
+	var rain_visual := bool(Globals.weather_effects.get("rain_visual", false))
+	var storm_visual := bool(Globals.weather_effects.get("lightning", false))
+	var show_light := not rain_visual
+	if _light_rect != null and _light_rect.visible != show_light:
+		_light_rect.visible = show_light
+	if _rain_glass_rect != null and _rain_glass_rect.visible != rain_visual:
+		_rain_glass_rect.visible = rain_visual
+	var mode := "dry"
+	if rain_visual:
+		mode = "storm" if storm_visual else "rain"
+	if mode != _rain_glass_mode:
+		_rain_glass_mode = mode
+		_apply_rain_glass_params(storm_visual, true)
+
+func _get_rain_glass_default(param: String, storm_visual: bool) -> float:
+	if param == "blue_amount":
+		return RAIN_GLASS_STORM_BLUE if storm_visual else RAIN_GLASS_RAIN_BLUE
+	return RAIN_GLASS_STORM_AMOUNT if storm_visual else RAIN_GLASS_RAIN_AMOUNT
+
+func _get_effective_rain_glass_param(param: String, storm_visual: bool) -> float:
+	if _rain_glass_overrides.has(param):
+		return clampf(float(_rain_glass_overrides[param]), 0.0, 1.0)
+	return _get_rain_glass_default(param, storm_visual)
+
+func _apply_rain_glass_params(storm_visual: bool, notify: bool = false) -> void:
+	var display_rain_amount := _get_effective_rain_glass_param("rain_amount", storm_visual)
+	var display_blue_amount := _get_effective_rain_glass_param("blue_amount", storm_visual)
+	var rain_amount := display_rain_amount
+	var blue_amount := display_blue_amount
+	if not debug_mode_enabled:
+		rain_amount = _get_rain_glass_default("rain_amount", storm_visual)
+		blue_amount = _get_rain_glass_default("blue_amount", storm_visual)
+	if _rain_glass_material != null:
+		_rain_glass_material.set_shader_parameter("rain_amount", rain_amount)
+		_rain_glass_material.set_shader_parameter("blue_amount", blue_amount)
+	if notify:
+		EventBus.rain_glass_defaults_changed.emit(display_rain_amount, display_blue_amount)
+
+func set_rain_glass_parameter(param: String, value: float) -> void:
+	if param != "rain_amount" and param != "blue_amount":
+		return
+	var clamped := clampf(value, 0.0, 1.0)
+	_rain_glass_overrides[param] = clamped
+	if debug_mode_enabled and _rain_glass_material != null:
+		_rain_glass_material.set_shader_parameter(param, clamped)
+
+func reset_rain_glass_overrides() -> void:
+	_rain_glass_overrides.clear()
+	_apply_rain_glass_params(_rain_glass_mode == "storm", true)
+
+func _setup_blur_material() -> void:
+	_blur_rect = get_node_or_null("HUD/ColorRect") as ColorRect
+	if _blur_rect == null or not (_blur_rect.material is ShaderMaterial):
+		return
+	_blur_material = _blur_rect.material as ShaderMaterial
+	var samples_value = _blur_material.get_shader_parameter("samples")
+	if samples_value != null:
+		_blur_default_samples = int(round(float(samples_value)))
+	var lod_value = _blur_material.get_shader_parameter("lod")
+	if lod_value != null:
+		_blur_default_lod = int(round(float(lod_value)))
+	var tint_value = _blur_material.get_shader_parameter("tint_color")
+	if tint_value is Color:
+		_blur_default_tint = tint_value
+	_apply_blur_params()
+
+func _get_effective_blur_param(param: String, default_value):
+	if _blur_overrides.has(param):
+		return _blur_overrides[param]
+	return default_value
+
+func _apply_blur_params() -> void:
+	if _blur_material == null:
+		return
+	var samples_value = _get_effective_blur_param("samples", _blur_default_samples)
+	var lod_value = _get_effective_blur_param("lod", _blur_default_lod)
+	var tint_value: Color = _get_effective_blur_param("tint_color", _blur_default_tint)
+	if debug_mode_enabled:
+		_blur_material.set_shader_parameter("samples", int(round(float(samples_value))))
+		_blur_material.set_shader_parameter("lod", int(round(float(lod_value))))
+		_blur_material.set_shader_parameter("tint_color", tint_value)
+	else:
+		_blur_material.set_shader_parameter("samples", _blur_default_samples)
+		_blur_material.set_shader_parameter("lod", _blur_default_lod)
+		_blur_material.set_shader_parameter("tint_color", _blur_default_tint)
+
+func set_blur_parameters(samples: int, lod: int, tint: Color) -> void:
+	_blur_overrides["samples"] = samples
+	_blur_overrides["lod"] = lod
+	_blur_overrides["tint_color"] = tint
+	if debug_mode_enabled:
+		_apply_blur_params()
+
+func reset_blur_overrides() -> void:
+	_blur_overrides.clear()
+	_apply_blur_params()
+
+func set_debug_mode(enabled: bool) -> void:
+	if debug_mode_enabled == enabled:
+		return
+	debug_mode_enabled = enabled
+	_apply_rain_glass_params(_rain_glass_mode == "storm", true)
+	_apply_blur_params()
+
+func is_debug_mode_enabled() -> bool:
+	return debug_mode_enabled
+
+func _trigger_lightning() -> void:
+	if _lightning_flash == null:
+		return
+	if _lightning_tween != null and _lightning_tween.is_valid():
+		_lightning_tween.kill()
+	_lightning_flash.visible = true
+	_lightning_flash.color = Color(1.0, 0.97, 0.82, 1.0)
+	_lightning_flash.modulate = Color(1, 1, 1, 0)
+	_lightning_tween = create_tween()
+	_lightning_tween.tween_property(_lightning_flash, "modulate:a", LIGHTNING_FLASH_ALPHA, 0.04)
+	_lightning_tween.tween_property(_lightning_flash, "modulate:a", 0.08, 0.07)
+	_lightning_tween.tween_property(_lightning_flash, "modulate:a", LIGHTNING_FLASH_ALPHA * 0.75, 0.05)
+	_lightning_tween.tween_property(_lightning_flash, "modulate:a", 0.0, 0.3)
+	_lightning_tween.tween_callback(_finish_lightning_flash)
+	var delay := randf_range(THUNDER_DELAY_MIN, THUNDER_DELAY_MAX)
+	get_tree().create_timer(delay).timeout.connect(_play_thunder)
+
+func _finish_lightning_flash() -> void:
+	if _lightning_flash != null:
+		_lightning_flash.visible = false
+		_lightning_flash.modulate.a = 0.0
+
+func _play_thunder() -> void:
+	if _thunder_player == null or _thunder_player.stream == null:
+		return
+	var stream_length := _thunder_player.stream.get_length()
+	var offset := 0.0
+	if stream_length > 6.0:
+		offset = randf_range(0.0, stream_length - 6.0)
+	_thunder_player.pitch_scale = randf_range(0.85, 1.05)
+	_thunder_player.volume_db = THUNDER_VOLUME_DB + randf_range(-2.0, 1.0)
+	_thunder_player.play(offset)
+
+func _update_weather_audio() -> void:
+	var want_rain := bool(Globals.weather_effects.get("rain_visual", false))
+	if want_rain == _is_rain_ambient:
+		return
+	_is_rain_ambient = want_rain
+	_start_rain_crossfade(want_rain)
+
+func _start_rain_crossfade(to_rain: bool) -> void:
+	if _rain_ambient_player == null or _rain_ambient_player.stream == null:
+		return
+	if _rain_tween != null and _rain_tween.is_valid():
+		_rain_tween.kill()
+	if to_rain and not _rain_ambient_player.playing:
+		_rain_ambient_player.play()
+	_rain_tween = create_tween()
+	_rain_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var target_db := RAIN_AMBIENT_DB if to_rain else RAIN_AMBIENT_SILENCE_DB
+	_rain_tween.tween_property(_rain_ambient_player, "volume_db", target_db, RAIN_CROSSFADE_DURATION)
+	if not to_rain:
+		_rain_tween.tween_callback(_stop_rain_ambient)
+
+func _stop_rain_ambient() -> void:
+	if _rain_ambient_player != null and not bool(Globals.weather_effects.get("rain_visual", false)):
+		_rain_ambient_player.stop()
+
+func _process(delta: float) -> void:
+	_update_weather_state(delta)
 	_apply_day_night_visuals()
 	_update_music_mode()
+	_update_weather_audio()
 
 func _sample_color(keys: Array, t: float) -> Color:
 	for i in range(keys.size() - 1):
@@ -200,6 +561,8 @@ func _get_glow_night_mix(t: float) -> float:
 func _apply_day_night_visuals() -> void:
 	var t: float = Globals.day_time
 	var bg_tint := _sample_color(BG_TINT_KEYS, t)
+	var weather_tint := _weather_tint_current
+	bg_tint = Color(bg_tint.r * weather_tint.r, bg_tint.g * weather_tint.g, bg_tint.b * weather_tint.b, bg_tint.a)
 	var night_factor := _get_night_factor(t)
 	if _background_rect != null:
 		_background_rect.modulate = bg_tint

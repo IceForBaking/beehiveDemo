@@ -13,10 +13,16 @@ var is_smoking: bool = false
 var _wait_for_release: bool = false
 var _smoking_hive: Beehive = null
 
+func is_available() -> bool:
+	return bool(Globals.weather_effects.get("smoker_works", true))
+
 func _process(delta: float) -> void:
 	if not is_active:
 		is_smoking = false
 		_set_smoking_hive(null)
+		return
+	if not is_available():
+		deactivate()
 		return
 	var lmb_down := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	if _wait_for_release:
@@ -54,6 +60,11 @@ func activate() -> void:
 	if charge <= CHARGE_EPSILON:
 		EventBus.error_sound_requested.emit()
 		return
+	if not is_available():
+		EventBus.error_sound_requested.emit()
+		return
+	if UmbrellaManager.is_active:
+		UmbrellaManager.deactivate()
 	is_active = true
 	_wait_for_release = true
 	is_smoking = false

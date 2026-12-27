@@ -33,6 +33,7 @@ const STING_FLASH_IN_DURATION := 0.06
 const STING_FLASH_OUT_DURATION := 0.32
 const SMOKER_BAR_GAP := 6.0
 const SMOKER_BAR_SCREEN_MARGIN := 6.0
+const UMBRELLA_CLOSED_TEXTURE := preload("res://assets/umbrella_closed.png")
 
 @onready var world_background: TextureRect = $TextureRect
 
@@ -55,8 +56,7 @@ const SMOKER_BAR_SCREEN_MARGIN := 6.0
 @onready var panel_body: VBoxContainer = %PanelBody
 @onready var honey_shop: HBoxContainer = $HoneyShop
 @onready var data_int: VBoxContainer = $BeehiveUI/DataInt
-@onready var dev_cont: HBoxContainer = $DevCont
-@onready var debug_label: Label = $DevCont/DevDebugLabel
+@onready var dev_tools_console: Control = %DevToolsConsole
 @onready var stress_value_label: Label = %StressValueLabel
 @onready var stress_progress_bar: ProgressBar = %StressProgressBar
 @onready var smoker_slot: Control = %SmokerSlot
@@ -66,11 +66,17 @@ const SMOKER_BAR_SCREEN_MARGIN := 6.0
 @onready var smoker_cursor: TextureRect = %SmokerCursor
 @onready var smoker_particles: CPUParticles2D = %SmokerParticles
 @onready var sting_flash: ColorRect = %StingFlash
+@onready var umbrella_button: Button = %UmbrellaButton
+@onready var umbrella_refill_button: Button = %UmbrellaRefillButton
+@onready var umbrella_charge_bar: ProgressBar = %UmbrellaChargeBar
+@onready var umbrella_cursor: TextureRect = %UmbrellaCursor
 
 var panel_tween: Tween
 var hum_tween: Tween
 var _sting_tween: Tween
 var _smoker_icon_texture: Texture2D
+var _umbrella_icon_texture: Texture2D
+var _umbrella_open_texture: Texture2D
 var is_panel_open := false
 var _is_panning := false
 var _pan_origin_center := Vector2.ZERO
@@ -87,8 +93,13 @@ func _ready() -> void:
 	EventBus.hive_stress_collapsed.connect(_on_hive_stress_collapsed)
 	EventBus.smoker_mode_changed.connect(_on_smoker_mode_changed)
 	EventBus.smoker_charge_changed.connect(_on_smoker_charge_changed)
+	EventBus.weather_changed.connect(_on_weather_changed)
+	EventBus.umbrella_mode_changed.connect(_on_umbrella_mode_changed)
+	EventBus.umbrella_charge_changed.connect(_on_umbrella_charge_changed)
 	smoker_button.pressed.connect(_on_smoker_button_pressed)
 	smoker_refill_button.pressed.connect(_on_smoker_refill_pressed)
+	umbrella_button.pressed.connect(_on_umbrella_button_pressed)
+	umbrella_refill_button.pressed.connect(_on_umbrella_refill_pressed)
 	merge_all_button.pressed.connect(_on_merge_all_pressed)
 	panel_toggle_button.pressed.connect(_on_panel_close_pressed)
 	panel_title_label.pressed.connect(_on_panel_close_pressed)
@@ -101,9 +112,13 @@ func _ready() -> void:
 	bee_update(Globals.current_bee)
 	hive_selected_update(Globals.selected_hive)
 	_smoker_icon_texture = smoker_button.icon
+	_umbrella_icon_texture = umbrella_button.icon
+	_umbrella_open_texture = umbrella_cursor.texture
 	_update_stress_ui()
 	_update_smoker_ui()
 	_update_smoker_cursor()
+	_update_umbrella_ui()
+	_update_umbrella_cursor()
 	if sting_flash != null:
 		sting_flash.visible = false
 	_clamp_camera_to_world(false)
@@ -152,7 +167,9 @@ func _on_day_night_changed(_is_night: bool) -> void:
 	update_merge_all_button()
 
 func _on_merge_all_pressed() -> void:
-	if MergeManager.is_merging_all or Globals.is_night:
+	if MergeManager.is_merging_all or Globals.is_night or SmokerManager.is_active or UmbrellaManager.is_active:
+		return
+	if not MergeManager.is_weather_merge_allowed():
 		return
 	merge_all_button.disabled = true
 	await MergeManager.merge_all()
@@ -194,7 +211,7 @@ func update_merge_all_button() -> void:
 	var total_cost: int = plan["total_cost"]
 	merge_all_button.text = "Merge All"
 	merge_all_button.tooltip_text = "Стоимость: %d монет за %d пар (все ульи)" % [total_cost, pair_count]
-	merge_all_button.disabled = pair_count == 0 or MergeManager.is_merging_all or Globals.is_night or SmokerManager.is_active
+	merge_all_button.disabled = pair_count == 0 or MergeManager.is_merging_all or Globals.is_night or SmokerManager.is_active or UmbrellaManager.is_active or not MergeManager.is_weather_merge_allowed()
 
 func update_selected_hive_counts() -> void:
 	var counts := {1: 0, 2: 0, 3: 0}
@@ -208,8 +225,8 @@ func update_selected_hive_counts() -> void:
 
 func _process(_delta: float) -> void:
 	_clamp_camera_to_world()
-	_update_debug_label()
 	_update_smoker_cursor()
+	_update_umbrella_cursor()
 
 func _on_hive_stress_changed(hive, stress: float) -> void:
 	if hive != Globals.selected_hive:
@@ -287,10 +304,15 @@ func _update_smoker_ui() -> void:
 		smoker_slot.visible = true
 		smoker_slot.modulate = Color(1, 1, 1, 1)
 	if smoker_button != null:
+		var smoker_available: bool = SmokerManager.is_available()
+		smoker_button.disabled = not smoker_available
 		smoker_button.button_pressed = SmokerManager.is_active
 		smoker_button.icon = null if SmokerManager.is_active else _smoker_icon_texture
-		smoker_button.tooltip_text = "Дымарь (заряд %d%%)\nЛКМ — выпуск дыма, ПКМ — убрать" % charge_pct
-		if SmokerManager.charge <= 0.0 and not SmokerManager.is_active:
+		if smoker_available:
+			smoker_button.tooltip_text = "Дымарь (заряд %d%%)\nЛКМ — выпуск дыма, ПКМ — убрать" % charge_pct
+		else:
+			smoker_button.tooltip_text = "Дымарь не работает в грозу"
+		if (SmokerManager.charge <= 0.0 and not SmokerManager.is_active) or not smoker_available:
 			smoker_button.modulate = Color(1, 1, 1, 0.55)
 		else:
 			smoker_button.modulate = Color(1, 1, 1, 1)
@@ -316,12 +338,86 @@ func _update_smoker_cursor() -> void:
 		smoker_particles.emitting = SmokerManager.is_smoking
 	_update_smoker_charge_bar_position()
 
-func _update_smoker_charge_bar_position() -> void:
-	if smoker_charge_bar == null or smoker_cursor == null or not smoker_charge_bar.visible:
+func _on_weather_changed(_weather_type: String) -> void:
+	_update_smoker_ui()
+	_update_umbrella_ui()
+	update_merge_all_button()
+
+func _on_umbrella_button_pressed() -> void:
+	UmbrellaManager.toggle_mode()
+	_update_umbrella_ui()
+
+func _on_umbrella_refill_pressed() -> void:
+	UmbrellaManager.try_refill()
+	_update_umbrella_ui()
+
+func _on_umbrella_mode_changed(_active: bool) -> void:
+	_update_umbrella_ui()
+	update_merge_all_button()
+	_update_umbrella_cursor()
+
+func _on_umbrella_charge_changed(_charge: float) -> void:
+	_update_umbrella_ui()
+
+func _update_umbrella_ui() -> void:
+	if umbrella_charge_bar == null:
 		return
-	var bar_size: Vector2 = smoker_charge_bar.size
-	var cursor_rect := Rect2(smoker_cursor.global_position, smoker_cursor.size)
-	var view_rect := smoker_cursor.get_viewport_rect()
+	umbrella_charge_bar.max_value = UmbrellaManager.MAX_CHARGE
+	umbrella_charge_bar.value = UmbrellaManager.charge
+	umbrella_charge_bar.visible = UmbrellaManager.is_active
+	var charge_pct := int(round(UmbrellaManager.charge / UmbrellaManager.MAX_CHARGE * 100.0))
+	if umbrella_button != null:
+		umbrella_button.button_pressed = UmbrellaManager.is_active
+		umbrella_button.icon = null if UmbrellaManager.is_active else _umbrella_icon_texture
+		umbrella_button.tooltip_text = "Зонт (заряд %d%%)\nЛКМ — раскрыть зонт, ПКМ — убрать" % charge_pct
+		if UmbrellaManager.charge <= 0.0 and not UmbrellaManager.is_active:
+			umbrella_button.modulate = Color(1, 1, 1, 0.55)
+		else:
+			umbrella_button.modulate = Color(1, 1, 1, 1)
+	if umbrella_refill_button != null:
+		var is_full := UmbrellaManager.charge >= UmbrellaManager.MAX_CHARGE - UmbrellaManager.CHARGE_EPSILON
+		umbrella_refill_button.visible = not UmbrellaManager.is_active
+		umbrella_refill_button.disabled = UmbrellaManager.is_active or is_full or Globals.coins < UmbrellaManager.REFILL_COST
+		umbrella_refill_button.tooltip_text = "Перезарядка зонта: %d монет" % UmbrellaManager.REFILL_COST
+
+func _update_umbrella_cursor() -> void:
+	if umbrella_cursor == null:
+		return
+	var active: bool = UmbrellaManager.is_active
+	if umbrella_cursor.visible != active:
+		umbrella_cursor.visible = active
+	if not active:
+		umbrella_cursor.scale = Vector2.ONE
+		_set_umbrella_cursor_open(false)
+		return
+	var is_open: bool = UmbrellaManager.is_open
+	_set_umbrella_cursor_open(is_open)
+	var mouse_canvas: Vector2 = umbrella_cursor.get_global_mouse_position()
+	umbrella_cursor.global_position = mouse_canvas - umbrella_cursor.size * 0.5
+	umbrella_cursor.modulate.a = 1.0 if is_open else 0.8
+	var target_scale := Vector2(1.08, 1.08) if is_open else Vector2.ONE
+	umbrella_cursor.scale = target_scale
+	_update_umbrella_charge_bar_position()
+
+func _set_umbrella_cursor_open(is_open: bool) -> void:
+	if umbrella_cursor == null:
+		return
+	var target_texture: Texture2D = _umbrella_open_texture if is_open else UMBRELLA_CLOSED_TEXTURE
+	if umbrella_cursor.texture != target_texture:
+		umbrella_cursor.texture = target_texture
+
+func _update_umbrella_charge_bar_position() -> void:
+	_update_charge_bar_position(umbrella_charge_bar, umbrella_cursor)
+
+func _update_smoker_charge_bar_position() -> void:
+	_update_charge_bar_position(smoker_charge_bar, smoker_cursor)
+
+func _update_charge_bar_position(bar: ProgressBar, cursor: Control) -> void:
+	if bar == null or cursor == null or not bar.visible:
+		return
+	var bar_size: Vector2 = bar.size
+	var cursor_rect := Rect2(cursor.global_position, cursor.size)
+	var view_rect := cursor.get_viewport_rect()
 	var min_x := view_rect.position.x + SMOKER_BAR_SCREEN_MARGIN
 	var max_x := maxf(min_x, view_rect.end.x - bar_size.x - SMOKER_BAR_SCREEN_MARGIN)
 	var min_y := view_rect.position.y + SMOKER_BAR_SCREEN_MARGIN
@@ -332,41 +428,7 @@ func _update_smoker_charge_bar_position() -> void:
 	x = clampf(x, min_x, max_x)
 	var y := cursor_rect.position.y + cursor_rect.size.y * 0.5 - bar_size.y * 0.5
 	y = clampf(y, min_y, max_y)
-	smoker_charge_bar.global_position = Vector2(x, y)
-
-func _update_debug_label() -> void:
-	if debug_label == null:
-		return
-	var active := 0
-	var sleeping := 0
-	var transit := 0
-	for hive in Globals.get_hives():
-		if hive == null or not is_instance_valid(hive):
-			continue
-		for bee in hive.bees:
-			if bee == null or not is_instance_valid(bee) or bee.is_queued_for_deletion():
-				continue
-			if bee._state == Bee.BeeState.AWAKE:
-				active += 1
-			elif bee._state == Bee.BeeState.SLEEPING:
-				sleeping += 1
-			elif bee._state == Bee.BeeState.FLYING_TO_HIVE or bee._state == Bee.BeeState.WAKING:
-				transit += 1
-	var night_text := "true" if Globals.is_night else "false"
-	debug_label.text = "day_time: %.3f  is_night: %s\nactive: %d  sleeping: %d  transit: %d\nwake: %.2f-%.2f (guard %.2f) | sleep: %.2f-%.2f | night: %.2f-%.2f" % [
-		Globals.day_time,
-		night_text,
-		active,
-		sleeping,
-		transit,
-		Globals.WAKE_THRESHOLD_MIN,
-		Globals.WAKE_THRESHOLD_MAX,
-		Globals.MORNING_PHASE_END,
-		Globals.EVENING_PHASE_START,
-		Globals.SLEEP_THRESHOLD_MAX,
-		Globals.NIGHT_START,
-		Globals.DAWN_START
-	]
+	bar.global_position = Vector2(x, y)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
@@ -463,7 +525,7 @@ func _is_pointer_over_ui_or_entity() -> bool:
 	while node != null:
 		if node is BaseButton:
 			return true
-		if node == honey_shop or node == beehive_shop or node == data_int or node == dev_cont:
+		if node == honey_shop or node == beehive_shop or node == data_int or node == dev_tools_console:
 			return true
 		node = node.get_parent()
 	return false
@@ -516,6 +578,7 @@ func coins_update(coins: int):
 	update_upgrade_button()
 	update_merge_all_button()
 	_update_smoker_ui()
+	_update_umbrella_ui()
 
 func bee_update(bee: int):
 	bee_counter_label.text = str(bee)

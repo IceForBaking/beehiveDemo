@@ -130,8 +130,16 @@ func _spawn_merge_particles(pos: Vector2) -> void:
 				particles.queue_free()
 	)
 
+func is_weather_merge_allowed() -> bool:
+	return bool(Globals.weather_effects.get("merge_allowed", true))
+
+func can_merge_now() -> bool:
+	if Globals.is_night or SmokerManager.is_active or UmbrellaManager.is_active:
+		return false
+	return is_weather_merge_allowed()
+
 func merge_bees(bee_a, bee_b) -> bool:
-	if Globals.is_night or SmokerManager.is_active:
+	if not can_merge_now():
 		return false
 	if not is_instance_valid(bee_a) or not is_instance_valid(bee_b):
 		return false
@@ -194,7 +202,7 @@ func merge_bees(bee_a, bee_b) -> bool:
 	return true
 
 func merge_all() -> void:
-	if is_merging_all or Globals.is_night or SmokerManager.is_active:
+	if is_merging_all or not can_merge_now():
 		return
 	is_merging_all = true
 	await _run_merge_all(Globals.get_hives())
@@ -211,7 +219,7 @@ func _run_merge_all(hives) -> void:
 	EventBus.merge_all_sound_requested.emit()
 	var merged_index := 0
 	for i in range(pairs.size()):
-		if Globals.is_night or SmokerManager.is_active:
+		if not can_merge_now():
 			break
 		var pair = pairs[i]
 		pairs[i] = null
